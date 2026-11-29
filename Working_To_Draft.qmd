@@ -1,0 +1,722 @@
+---
+title: "MilestoneTwo"
+format: html
+---
+
+For Milestone #2, I want to communicate where the culmination of my weekly output has gotten me. At this point, I have identified my protest waves, downloaded and cleaned my wikipedia data, and began to do some exploratory data analysis on the relationships between the protest waves and the wikipedia clickstream. Before we start, I wanted to flag that my last graphs use the package ggfx(see my read me). If ggfx is not installed, the notebook still renders and those graphs are drawn normally. You will see why I wanted it! :)
+
+## Reading in Protest Data
+
+The CCC data comes in three time periods, so the first step was to combine them all.
+
+```{r}
+#| echo: false 
+library(tidyverse)
+library(lubridate)
+```
+
+This is the cleaning code for the CCC protest data. It reads all three files, stacks them, and builds one `topic` column.
+
+```{r}
+# find the three CCC files
+ccc_files <- list.files("data/raw/ccc", pattern = "\\.csv(\\.gz)?$", full.names = TRUE)
+ccc_files
+
+# read every file as text, lower-case the column names, and stack them
+ccc_raw <- ccc_files |>
+  map(\(f) read_csv(f, col_types = cols(.default = col_character())) |>
+        rename_with(tolower)) |>
+  bind_rows()
+
+nrow(ccc_raw)   # number of protest events
+ncol(ccc_raw)   # number of columns
+
+ccc_raw |>
+  select(date, locality, state, issues, issue_tags) |>
+  head()
+
+# At this point, I realized that the different time periods of data collection named a column measuring the same thing different names. At time of writing this I am still annoyed about that :)
+ccc_raw |>
+  summarise(
+    issues       = sum(!is.na(issues)),
+    issue_tags   = sum(!is.na(issue_tags)),
+    tags_summary = sum(!is.na(issue_tags_summary)),
+    total_rows   = n()
+  )
+
+# combine the three differently named columns into one "topic" column
+# (coalesce takes the first non-missing value of the three)
+ccc_raw <- 
+  ccc_raw |>
+  mutate(topic = coalesce(issue_tags, issues, issue_tags_summary))
+
+sum(is.na(ccc_raw$topic))   # events with no topic at all
+
+ccc_raw |> count(topic, sort = TRUE) |> head(20)
+
+# keep only events tagged with environment or climate
+# events with no topic at all are dropped implicitly here: str_detect() on NA
+# returns NA, and filter() discards NA rows
+climate <- ccc_raw |>
+  filter(str_detect(str_to_lower(topic), "environment|climate"))
+
+nrow(climate)
+climate |> count(topic, sort = TRUE) |> head(15)
+```
+At this point, I realized there were some events that were untagged. We will now do a test to interrogate the distribution of untagged events. 
+```{r}
+# how many untagged events are there in each year?
+ccc_raw |>
+  filter(is.na(topic)) |>
+  mutate(year = str_sub(date, 1, 4)) |>
+  count(year)
+
+untagged_share <- mean(is.na(ccc_raw$topic))
+untagged_share
+```
+
+The untagged events (`r scales::percent(untagged_share, accuracy = 0.1)`) show up in every year, although more of them are in 2017 and 2018 than in later years. Because they are such a small share of the data, I make the choice to drop them. 
+
+We now count how many climate/environmental protests happened in each month. As a reminder, we are looking at all of the data to find months in the top 10% of monthly protest counts. We will use these to build protest waves. 
+
+```{r}
+# the dates come in two formats, so try year-month-day first, then month-day-year
+# then round each date down to the first day of its month
+climate <- 
+  climate |>
+  mutate(
+    date  = as_date(parse_date_time(date, orders = c("ymd", "mdy"))),
+    month = floor_date(date, "month")
+  )
+
+nrow(climate)
+range(climate$date, na.rm = TRUE)
+sum(is.na(climate$date))   # dates that failed to parse
+
+# number of climate protests per month
+monthly <-
+  climate |>
+  count(month, name = "protests")
+monthly |> arrange(month)
+```
+```{r}
+#| label: test-1-ccc-data
+#| echo: true
+#TEST 1: CCC data loaded and parsed
+stopifnot(
+  "expected 3 CCC files"            = length(ccc_files) == 3,
+  "key columns are missing"         = all(c("date", "locality", "state", "issues") %in% names(ccc_raw)),
+  "5% or more events are untagged"  = untagged_share < 0.05,
+  "1% or more dates failed to parse" = mean(is.na(climate$date)) < 0.01
+)
+
+
+```
+
+Yay! Now we can visualize our data. Previously, I tried histograms and bar graphs, but found this data best visualized in a heat map. Lets take a look at that process.
+
+First, I did a heat map with no modifications.
+```{r}
+#| echo: false
+climate |>
+  count(month, name = "protests") |>
+  mutate(
+    year = factor(year(month)),
+    mon  = month(month, label = TRUE)
+  ) |>
+  ggplot(aes(x = mon, y = fct_rev(year), fill = protests)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = protests), size = 3) +
+  scale_fill_gradient(low = "#FFF0F6", high = "#E0218A", name = "Protests") +
+  labs(x = NULL, y = NULL, title = "Climate protests per month") +
+  theme_minimal() +
+  theme(panel.grid = element_blank())
+```
+This heat map does not have enough contrast to be readable. This is due to the strong outlier months. I decided to set a cap on the colour range at the 90th percentile. 
+```{r}
+climate |>
+  count(month, name = "protests") |>
+  pull(protests) |>
+  quantile(c(.1, .25, .5, .75, .9, .95, 1))
+```
+Half of our months have 122 protest or fewer, 90% are under 331, but the upper percentile has 3636!! Lets try setting the cap at the 90th percentile.  This means the top 10% will get the darkest pink, and everything else should be more visible on the heat map. 
+```{r}
+cap <- 350
+
+climate |>
+  count(month, name = "protests") |>
+  mutate(
+    year = factor(year(month)),
+    mon  = month(month, label = TRUE)
+  ) |>
+  ggplot(aes(x = mon, y = fct_rev(year), fill = protests)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = protests), size = 3) +
+  scale_fill_gradientn(
+    colors = c("#FFF5F9", "#FAC4DA", "#F27BAE", "#E0218A", "#C2185B"),
+    limits = c(0, cap),
+    oob = scales::squish,
+    breaks = c(0, 100, 200, 300, 350),
+    labels = c("0", "100", "200", "300", "350+"),
+    name = "Protests"
+  ) +
+  labs(x = NULL, y = NULL, title = "Climate protests per month") +
+  theme_minimal() +
+  theme(panel.grid = element_blank())
+
+```
+This whole situation made me realize I need to make a choice about my outliers. The outlier months are typically months with a large amount of multi-tagged protest - for example, 
+
+```{r}
+climate |>
+  select(date, issues) |>
+  filter(
+    year(date) == 2026,
+    month(date) == 3,
+    str_count(issues, "\\w+") > 10
+  ) |>
+  head()
+```
+Check out all of these events from March of 2026. They all have over ten tags! Cultural context tells us that this is the month that the No Kings protests came to a head, as well as major demonstrations triggered by US attacks on Iran. 
+
+I came to the conclusion that I will not filter out these large protests; in short, climate change is not separate from the instituions that enabled unevenly distributed environmental harms in the first place, so the multifaceted protests may even aid my analysis by including that complexity outright.
+
+## Next step: Identify protest waves
+
+The Clickstream data starts in late 2017, so my study window begins in December 2017. The last month of CCC data (May 2026) is only partly covered, so the window ends at the last full month. Every month in the window has at least one protest, so no months needed to be filled in as zero. A protest wave is a month in the top 10% of monthly counts.
+
+```{r}
+#clickstream data needs two months to form a pair so we start in december 2017  
+study_start <- ymd("2017-12-01")
+# the ccc dataset is incomplete for may 2026 so we are going to go back one month from the last recorded month (may 2026) to ensure we only use full months 
+study_end   <- floor_date(max(climate$date, na.rm = TRUE), "month") %m-% months(1)
+study_end
+
+monthly_window <- monthly |>
+  filter(month >= study_start, month <= study_end)
+
+nrow(monthly_window)
+wave_cutoff <- quantile(monthly_window$protests, 0.90)
+wave_cutoff
+
+# a wave month is any month at or above the 90th percentile
+monthly_window <- monthly_window |>
+  mutate(wave = protests >= wave_cutoff)
+
+monthly_window |> count(wave)
+# full list of wave months (print(n = Inf) shows every row)
+monthly_window |> filter(wave) |> select(month, protests) |> print(n = Inf)
+
+# build the before/after pairs
+month_pairs <- monthly_window |>
+  mutate(
+    before_month    = lag(month),
+    before_protests = lag(protests),
+    before_is_wave  = lag(wave)
+  ) |>
+  filter(!is.na(before_month)) |>   # drops Dec 2017, which only serves as a "before"
+  transmute(
+    before_month,
+    after_month    = month,
+    before_protests,
+    after_protests = protests,
+    before_is_wave,
+    pair_type = if_else(wave, "wave", "ordinary")
+  )
+
+count(month_pairs, pair_type)
+month_pairs |> filter(pair_type == "wave") |> count(before_is_wave)
+```
+```{r}
+#| label: test-2-window
+#| echo: true
+#  TEST 2: study window is complete and gap-free
+expected_months <- seq(study_start, study_end, by = "month")
+stopifnot(
+  "window does not end Apr 2026"  = study_end == ymd("2026-04-01"),
+  "window has the wrong number of months" = nrow(monthly_window) == length(expected_months),
+  "window has a missing month"    = all(monthly_window$month == expected_months),
+  "window has a zero-protest month" = all(monthly_window$protests >= 1)
+)
+
+```
+Here is a first exploratory graph of the protest data: climate protests per month, with the wave months highlighted.
+```{r}
+#| label: exploratory-graph-protests
+monthly_window |>
+  ggplot(aes(month, protests, fill = wave)) +
+  geom_col() +
+  scale_fill_manual(
+    values = c("grey70", "#E0218A"),
+    labels = c("Ordinary month", "Wave month"),
+    name = NULL
+  ) +
+  labs(
+    x = NULL, y = "Number of protests",
+    title = "Climate protests per month",
+    subtitle = "Wave months are the top 10% of monthly counts"
+  ) +
+  theme_minimal()
+```
+We have now identified the "wave" months. Some notes:
+
+- `r sum(monthly_window$wave)` total wave months, with a cutoff of `r round(unname(wave_cutoff))` protests per month
+- There is only one back to back wave (March and April 2022), meaning we have 10 "ordinary" pairs
+- 4 of the 11 waves are in March, which signals to me that I investigate this pattern (seasonal/spring mobilizations?)
+- 3 of the 11 months are in January, same question as above
+- I also want to check if the CCC's tagging changed over time, as the most extreme waves are also quite recent. This could be because of the political events we spoke about earlier, but I want to make sure it is not an obvious data effect.
+
+```{r}
+#| echo: false
+month_pairs <- monthly_window |>
+  mutate(
+    before_month    = lag(month),
+    before_protests = lag(protests),
+    before_is_wave  = lag(wave)
+  ) |>
+  filter(!is.na(before_month)) |>
+  transmute(
+    before_month,
+    after_month    = month,
+    before_protests,
+    after_protests = protests,
+    before_is_wave,
+    pair_type = if_else(wave, "wave", "ordinary")
+  )
+
+count(month_pairs, pair_type)
+
+month_pairs |>
+  filter(pair_type == "wave") |>
+  transmute(
+    `Wave month`       = format(after_month, "%b %Y"),
+    `Month before`     = format(before_month, "%b %Y"),
+    `Protests before`  = before_protests,
+    `Protests in wave` = after_protests,
+    `Change`           = after_protests - before_protests
+  ) |>
+  knitr::kable(
+    format.args = list(big.mark = ","),
+    align = "llrrr",
+    caption = "Each protest wave month compared with the month before it"
+  )
+
+
+```
+
+Now we are going to pick our non-wave pairs. I have decided to pick these based on similar seasonality to the wave pairs, as the data visualization has showed trends that indicate the time of year impacts the number of climate-related protests.
+
+A wave pair is meant to compare a baseline month with a wave month. One of my 11 wave pairs doesn't have a baseline: April 2022 is a wave month, but the month before it, March 2022, is also a wave month. Wikipedia attention in March 2022 may already be elevated by the same protest activity, so the "before" month isn't a clean comparison. I dropped this pair, which leaves 10 wave pairs. March 2022 is still included as a wave month in its own pair (February to March 2022), so this stretch of heightened protest activity is still represented. I'll match 10 non-wave pairs to these 10 wave pairs.
+```{r}
+#| echo: false
+# the wave pairs, with the calendar month and year of each "after" month
+wave_pairs <- month_pairs |>
+  filter(pair_type == "wave") |>
+  mutate(cal_month = month(after_month), yr = year(after_month))
+
+# candidate ordinary pairs: calm before AND after months
+candidates <- month_pairs |>
+  filter(pair_type == "ordinary", !before_is_wave) |>
+  filter(!after_month %in% wave_pairs$before_month) |>   # skip months right before a wave
+  mutate(cal_month = month(after_month), yr = year(after_month))
+
+# for each wave pair, pick the closest-in-time candidate with the same calendar month
+matched <- list()
+used <- c()
+
+for (i in seq_len(nrow(wave_pairs))) {
+  w <- wave_pairs[i, ]
+
+  pick <- candidates |>
+    filter(cal_month == w$cal_month, !after_month %in% used) |>
+    mutate(gap = abs(yr - w$yr)) |>
+    arrange(gap, yr) |>
+    slice(1)
+
+  used <- c(used, pick$after_month)
+  matched[[i]] <- bind_cols(
+    wave_after   = w$after_month,
+    match_before = pick$before_month,
+    match_after  = pick$after_month
+  )
+}
+
+matched_pairs <- bind_rows(matched)
+matched_pairs
+```
+
+
+```{r}
+#| echo: false
+# the wave pair whose "before" month is also a wave month
+month_pairs |>
+  filter(pair_type == "wave", before_is_wave) |>
+  select(before_month, after_month, before_protests, after_protests)
+
+# keep the 10 wave pairs with a non-wave "before" month
+wave_pairs <- month_pairs |>
+  filter(pair_type == "wave", !before_is_wave) |>
+  mutate(cal_month = month(after_month), yr = year(after_month))
+
+nrow(wave_pairs)
+```
+```{r}
+#| echo: false
+# months right before ANY wave, so they are not used as non-wave pairs
+before_wave_months <- month_pairs |>
+  filter(pair_type == "wave") |>
+  pull(before_month)
+
+# candidate non-wave pairs: calm before AND after month, not right before a wave
+candidates <- month_pairs |>
+  filter(pair_type == "ordinary", !before_is_wave,
+         !after_month %in% before_wave_months) |>
+  mutate(cal_month = month(after_month), yr = year(after_month))
+
+# for each wave pair, pick the closest-in-time candidate with the same calendar month
+matches <- vector("list", nrow(wave_pairs))
+used <- as.Date(character())
+
+for (i in seq_len(nrow(wave_pairs))) {
+  w <- wave_pairs[i, ]
+  matches[[i]] <- candidates |>
+    filter(cal_month == w$cal_month, !after_month %in% used) |>
+    mutate(gap = abs(yr - w$yr)) |>
+    arrange(gap, yr) |>
+    slice(1) |>
+    mutate(pair_no = i)
+  used <- c(used, matches[[i]]$after_month)
+}
+
+# one table: each wave pair followed by its matched non-wave pair
+pair_table <- bind_rows(
+  wave_pairs |> mutate(pair_no = row_number(), Type = "Wave"),
+  bind_rows(matches) |> mutate(Type = "Non-wave")
+) |>
+  mutate(Type = factor(Type, levels = c("Wave", "Non-wave"))) |>
+  arrange(pair_no, Type) |>
+  transmute(
+    Pair               = pair_no,
+    Type,
+    `Before month`     = format(before_month, "%b %Y"),
+    `After month`      = format(after_month, "%b %Y"),
+    `Protests before`  = before_protests,
+    `Protests after`   = after_protests
+  )
+
+pair_table |>
+  knitr::kable(
+    format.args = list(big.mark = ","),
+    align = "cllrr",
+    caption = "Each wave pair and the non-wave pair matched to it"
+  )
+```
+YAY!
+
+
+## Wikipedia Clickstream Data
+
+### Testing
+
+Before I go ahead and download one million mb of clickstream data, lets download one month and test out our data cleaning. (This exploratory code is not run when the document renders, since it downloads a large file.)
+
+```{r}
+#| eval: false
+dir.create("data/raw/clickstream", recursive = TRUE, showWarnings = FALSE)
+options(timeout = 3600)
+
+download.file(
+  "https://dumps.wikimedia.org/other/clickstream/2019-09/clickstream-enwiki-2019-09.tsv.gz",
+  destfile = "data/raw/clickstream/clickstream-enwiki-2019-09.tsv.gz",
+  mode = "wb"
+)
+
+file.size("data/raw/clickstream/clickstream-enwiki-2019-09.tsv.gz") / 1e6
+read_tsv(
+  "data/raw/clickstream/clickstream-enwiki-2019-09.tsv.gz",
+  col_names = c("prev", "curr", "type", "n"),
+  col_types = "cccd",
+  n_max = 20,
+  quote = ""
+)
+climate_clicks <- read_tsv_chunked(
+  "data/raw/clickstream/clickstream-enwiki-2019-09.tsv.gz",
+  callback = DataFrameCallback$new(
+    function(x, pos) filter(x, prev == "Climate_change") # filter to show climate change homepage
+  ),
+  chunk_size = 1e6,
+  col_names = c("prev", "curr", "type", "n"),
+  col_types = "cccd",
+  quote = ""
+)
+
+nrow(climate_clicks)
+climate_clicks |> arrange(desc(n)) |> slice_head(n = 10)
+```
+
+Climate_change sends 13,085 readers to the Global_warming, and this data is from 2019... what was the phenomenon of broad climatic pattern change due to anthropocentric influence called then? Was it more commonly known as "global warming?" 
+
+Yes! I have googled this query and a formal "requested move" discussion opened on the article's discussion page to change the title from Global Warming to Climate Change. The official page move occured on August 21, 2020. Lets try that last chunk again, but filtering for Global_warming as the starting page.
+
+Therefore, March 2020 wave and earlier will be Global_warming, Nov 2020 wave and after will be Climate_change. 
+
+```{r}
+#| eval: false
+gw_clicks <- read_tsv_chunked(
+  "data/raw/clickstream/clickstream-enwiki-2019-09.tsv.gz",
+  callback = DataFrameCallback$new(
+    function(x, pos) filter(x, prev == "Global_warming")
+  ),
+  chunk_size = 1e6,
+  col_names = c("prev", "curr", "type", "n"),
+  col_types = "cccd",
+  quote = ""
+)
+
+nrow(gw_clicks)
+gw_clicks |> arrange(desc(n)) |> slice_head(n = 10)
+```
+
+This makes more sense! For the purposes of this project, I am going to direct from Global_Warming for anything before August 21, 2020, and from Climate_change after that date. I am sure this title change has an effect on the top ten destination pages, but I suppose all we can do is push on and see what the data looks like before making any more choices on that matter. 
+
+
+```{r}
+#| label: needed-months
+
+# every month we need clickstream data for: before and after of each wave and non-wave pair
+needed_months <- bind_rows(wave_pairs, bind_rows(matches)) |>
+  select(before_month, after_month) |>
+  pivot_longer(everything(), values_to = "month") |>
+  distinct(month) |>
+  arrange(month) |>
+  mutate(
+    ym          = format(month, "%Y-%m"),
+    # the page move happened Aug 21, 2020, so Aug 2020 is mixed (flagged below)
+    source_page = case_when(
+      month <  ymd("2020-08-01") ~ "Global_warming",
+      month == ymd("2020-08-01") ~ "MIXED",
+      TRUE                       ~ "Climate_change"
+    ),
+    file = paste0("clickstream-enwiki-", ym, ".tsv.gz"),
+    url  = paste0("https://dumps.wikimedia.org/other/clickstream/", ym, "/", file)
+  )
+
+needed_months |> select(month, source_page, file) |> print(n = Inf)
+nrow(needed_months)
+```
+Lets run a test to make sure this list of months was created correctly, and does not have any empty rows.
+```{r}
+#| label: test-3-needed-months
+# TEST 3: month list is sensible
+stopifnot(
+  "no months to download"            = nrow(needed_months) > 0,
+  "a needed month is outside window" = all(needed_months$month >= study_start & needed_months$month <= study_end),
+  "a needed month falls in Aug 2020" = !any(needed_months$source_page == "MIXED")
+)
+message("TEST 3 passed: needed months are inside the study window and none straddle the page move")
+```
+
+## The Big Download
+
+We are going to handle one month of clickstream data at a time. We will download, filter to the source page, save the filtered result, then delete the raw file. I have figured out the best way to do this is to write the download function once, then loop it over all of needed_months in a background job using a separate R script. It is called download_clickstream.R, and this is the cleaning script, shown in full below.
+
+```{r}
+#| label: show-cleaning-script
+#| echo: false
+#| results: asis
+# prints the real script (download_clickstream.R) so the notebook always shows
+# exactly the code that produced the data
+fence <- strrep("`", 3)
+cat(fence, "r\n", paste(readLines("download_clickstream.R"), collapse = "\n"), "\n", fence, "\n", sep = "")
+```
+
+The chunk below saves the month list for the script, then runs the script **only if some months are missing**. On my computer all 40 months were already saved, so rendering skips the download. If someone renders this from a fresh copy without the saved data, it downloads whatever is missing (this takes a long time).
+
+```{r}
+#| label: run-cleaning-script
+dir.create("data/processed/clickstream", recursive = TRUE, showWarnings = FALSE)
+saveRDS(needed_months, "data/processed/needed_months.rds")
+
+n_saved <- length(list.files("data/processed/clickstream", pattern = "\\.rds$"))
+n_saved   # how many months are already saved
+
+if (n_saved < nrow(needed_months)) {
+  source("download_clickstream.R")
+}
+```
+
+We first check that the saved result for the first month looks right.
+
+```{r}
+#| label: test-one-month
+
+first <- needed_months[1, ]
+test_clicks <- readRDS(paste0("data/processed/clickstream/", first$ym, ".rds"))
+
+nrow(test_clicks)
+test_clicks |> arrange(desc(n)) |> slice_head(n = 10)
+```
+
+```{r}
+#| label: test-4-one-month
+# TEST 4: the first month was filtered and saved correctly
+stopifnot(
+  "no rows came back"            = nrow(test_clicks) > 0,
+  "wrong source page in results" = all(test_clicks$prev == first$source_page),
+  "wrong month in results"       = all(test_clicks$month == first$month),
+  "raw file was not deleted"     = !file.exists(file.path("data/raw/clickstream", first$file)),
+  "processed file was not saved" = file.exists(paste0("data/processed/clickstream/", first$ym, ".rds"))
+)
+message("TEST 4 passed: first month filtered, saved and cleaned up")
+```
+Ok, this seems to have worked and passed the test. Time to load all the files. 
+```{r}
+#| label: load-all-months
+
+all_clicks <- list.files("data/processed/clickstream", pattern = "\\.rds$", full.names = TRUE) |>
+  map(readRDS) |>
+  bind_rows()
+
+nrow(all_clicks)
+all_clicks |> count(month)
+```
+
+```{r}
+#| label: test-5-all-months
+# TEST 5: every needed month was downloaded and filtered correctly
+page_check <-
+  all_clicks |>
+  distinct(month, prev) |>
+  left_join(select(needed_months, month, source_page), by = "month")
+
+stopifnot(
+  "a needed month has no rows"      = setequal(unique(all_clicks$month), needed_months$month),
+  "wrong source page in some rows"  = all(page_check$prev == page_check$source_page),
+  "a raw file was left on disk"     = length(list.files("data/raw/clickstream")) == 0
+)
+message("TEST 5 passed: all months downloaded, filtered and cleaned up")
+```
+
+```{r}
+#| label: test-6-click-values
+# TEST 6: the click data itself is sane
+stopifnot(
+  "only the two source pages should appear" = all(all_clicks$prev %in% c("Global_warming", "Climate_change")),
+  "a click count is missing or not positive" = all(!is.na(all_clicks$n) & all_clicks$n > 0),
+  "a row is duplicated within a month"       = !any(duplicated(select(all_clicks, month, prev, curr, type)))
+)
+message("TEST 6 passed: only the two source pages, all click counts are positive, no duplicate rows")
+```
+
+
+Wow. It feels like we would never get here. But we have our wikipedia data cleaned. Lets explore!
+
+```{r}
+link_clicks <- all_clicks |> filter(type == "link") # filters for only article to article clicks
+ 
+link_clicks |>
+  group_by(curr) |>
+  summarise(total = sum(n)) |>
+  slice_max(total, n = 10) # top ten destinations
+
+link_clicks |>
+  group_by(prev, curr) |>
+  summarise(total = sum(n)) |>
+  slice_max(total, n = 10) # top ten for each source page
+
+
+month_totals <- link_clicks |>
+  group_by(month) |>
+  summarise(total = sum(n)) # total clicks per month
+```
+Lets use this preliminary investigation of the wikipedia to practice making data visualizations. The end goal remains to be comparing the change in top ten destinations during wave vs non wave months, but I need to practice my R skills before digging into that.
+```{r}
+top10 <- link_clicks |>
+  group_by(prev, curr) |>
+  summarise(total = sum(n)) |>
+  slice_max(total, n = 10)
+top10 <- top10 |> mutate(curr = fct_reorder(curr, total))
+
+ggplot(top10, aes(x = total, y = curr)) +
+  geom_col(fill = "#E0218A") +
+  facet_wrap(~prev, scales = "free_y") +
+  scale_x_continuous(labels = scales::comma, n.breaks = 4) +
+  labs(x = "Total clicks", y = NULL, title = "Where do readers go next?") +
+  theme_minimal()
+```
+
+As a treat, I saw on social media that you can make your R charts glow with a package called ggfx. This is the same as the last chart but glowing. (If ggfx is not installed, the glow is skipped and the chart is drawn without it.)
+```{r}
+# is ggfx installed? if not, glow() just returns the plain layer so the notebook still renders
+has_ggfx <- requireNamespace("ggfx", quietly = TRUE)
+glow <- function(layer, ...) {
+  if (has_ggfx) ggfx::with_outer_glow(layer, ...) else layer
+}
+
+ggplot(top10, aes(x = total, y = curr)) +
+  glow(
+    geom_col(fill = "#FF3FA4"),
+    colour = "#FF3FA4", sigma = 4, expand = 1
+  ) +
+  facet_wrap(~prev, scales = "free_y") +
+  scale_x_continuous(labels = scales::comma, n.breaks = 4) +
+  labs(x = "Total clicks", y = NULL, title = "Where do readers go next?") +
+  theme_minimal() +
+  theme(
+    plot.background  = element_rect(fill = "#0D0D1A", colour = NA),
+    panel.background = element_rect(fill = "#0D0D1A", colour = NA),
+    panel.grid       = element_line(colour = "#2A2A44"),
+    text             = element_text(colour = "white"),
+    axis.text        = element_text(colour = "white"),
+    strip.text       = element_text(colour = "white", face = "bold")
+  )
+```
+
+Now, as a final chart for this milestone, I want to explore if wave months have more clicks than non wave months. Of course, we will make this one glow too.
+
+```{r}
+wave_months <- monthly_window |> filter(wave) |> pull(month)
+
+plot_data <- month_totals |>
+  mutate(is_wave = month %in% wave_months)
+
+ggplot(plot_data, aes(x = month, y = total, fill = is_wave)) +
+  geom_col(data = filter(plot_data, !is_wave), width = 20) +
+  glow(
+    geom_col(data = filter(plot_data, is_wave), width = 20),
+    colour = "#FF3FA4", sigma = 4, expand = 1
+  ) +
+  scale_fill_manual(values = c("#5C5C7A", "#FF3FA4"), name = "Wave month?") +
+  labs(x = NULL, y = "Total clicks", title = "Clicks leaving the source page, by month") +
+  theme_minimal() +
+  theme(
+    plot.background  = element_rect(fill = "#0D0D1A", colour = NA),
+    panel.background = element_rect(fill = "#0D0D1A", colour = NA),
+    panel.grid       = element_line(colour = "#2A2A44"),
+    text             = element_text(colour = "white"),
+    axis.text        = element_text(colour = "white"),
+    legend.text      = element_text(colour = "white")
+  )
+
+```
+
+The pink wave bars are not reliably taller than the grey ones next to them, meaning that at this level, we can not claim that waves boost Wikipedia clicks. Interestingly, clicks drop a lot across the x axis, leading me to believe that long-term changes in Wikipedia traffic are swamping any wave effect, so a before/after pair comparison is a fairer test. We will get to this by the next milestone!
+
+```{r}
+# check the claim in my note below: which month had the most clicks, and was it a wave month?
+top_month <- month_totals |> arrange(desc(total)) |> slice(1)
+top_month_is_wave <- top_month$month %in% wave_months
+top_month
+```
+
+## Note: What surprised me in the data
+
+The first thing that surprised me was at the data infrastructure level, where the CCC data had different column names for the same measurements across its three phases. It made me remember that even at the Harvard level, there are some basic data management principles that you may not think about at the collection level that people using your data will certainly come face to face with. This was a good reminder to use best practices even in class assignments!
+
+At the data level, I was surprised about:
+
+- **The article I was studying changed its name.** Climate_change sends about 13,000 readers to Global_warming in September 2019, which looked backwards until I found out the page was moved on August 21, 2020. So the source page switches partway through my study window, and click totals from before and after that date come from two different articles.
+- **Wave months do not reliably boost click levels.** The month with the highest click level was not a  wave month.
+- **My biggest protest month (March 2026) had one of the lowest click counts.** I believe this is because the protest counts come from the large multi-tagged protests and not explicitly climate related protests. This made me rethink including the amount of multitagged protests that I decided on keeping.
+- **Clicks fall a lot over the years.** Monthly clicks drop from roughly 40-55 thousand in 2019-2020 to about 10-20 thousand by 2026, whether or not it is a wave month. That decline is bigger than any wave effect I can see.
+- **The cleaned data is tiny.** I braced for "one million mb", but after filtering to one source page, each month is only a few hundred to a few thousand rows. The slow part was parsing the huge raw files, not storing the results.

@@ -5,3 +5,8 @@
 
 .DS_Store
 data/raw/clickstream/
+
+data/raw/clickstream/
+.Rproj.user/
+.Rhistory
+.RData
