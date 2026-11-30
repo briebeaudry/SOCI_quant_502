@@ -1336,17 +1336,138 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </section>
-<section id="note-what-surprised-me-in-the-data" class="level2">
-<h2 class="anchored" data-anchor-id="note-what-surprised-me-in-the-data">Note: What surprised me in the data</h2>
-<p>The first thing that surprised me was at the data infrastructure level, where the CCC data had different column names for the same measurements across its three phases. It made me remember that even at the Harvard level, there are some basic data management principles that you may not think about at the collection level that people using your data will certainly come face to face with. This was a good reminder to use best practices even in class assignments!</p>
-<p>At the data level, I was surprised about:</p>
-<ul>
-<li><strong>The article I was studying changed its name.</strong> Climate_change sends about 13,000 readers to Global_warming in September 2019, which looked backwards until I found out the page was moved on August 21, 2020. So the source page switches partway through my study window, and click totals from before and after that date come from two different articles.</li>
-<li><strong>Wave months do not reliably boost click levels.</strong> The month with the highest click level was not a wave month.</li>
-<li><strong>My biggest protest month (March 2026) had one of the lowest click counts.</strong> I believe this is because the protest counts come from the large multi-tagged protests and not explicitly climate related protests. This made me rethink including the amount of multitagged protests that I decided on keeping.</li>
-<li><strong>Clicks fall a lot over the years.</strong> Monthly clicks drop from roughly 40-55 thousand in 2019-2020 to about 10-20 thousand by 2026, whether or not it is a wave month. That decline is bigger than any wave effect I can see.</li>
-<li><strong>The cleaned data is tiny.</strong> I braced for “one million mb”, but after filtering to one source page, each month is only a few hundred to a few thousand rows. The slow part was parsing the huge raw files, not storing the results.</li>
-</ul>
+<section id="percent-change-and-wave-comparison" class="level2">
+<h2 class="anchored" data-anchor-id="percent-change-and-wave-comparison">Percent Change and Wave Comparison</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb98"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a><span class="co"># stack the wave pairs and their matched non-wave pairs into one table</span></span>
+<span id="cb98-2"><a href="#cb98-2" aria-hidden="true" tabindex="-1"></a>pairs <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb98-3"><a href="#cb98-3" aria-hidden="true" tabindex="-1"></a>  wave_pairs <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">pair_no =</span> <span class="fu">row_number</span>(), <span class="at">group =</span> <span class="st">"Wave"</span>),</span>
+<span id="cb98-4"><a href="#cb98-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">bind_rows</span>(matches) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">group =</span> <span class="st">"Non-wave"</span>)</span>
+<span id="cb98-5"><a href="#cb98-5" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb98-6"><a href="#cb98-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(pair_no, group, before_month, after_month)</span>
+<span id="cb98-7"><a href="#cb98-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb98-8"><a href="#cb98-8" aria-hidden="true" tabindex="-1"></a><span class="co"># look up each pair's before and after total clicks, then calculate % change</span></span>
+<span id="cb98-9"><a href="#cb98-9" aria-hidden="true" tabindex="-1"></a>pair_change <span class="ot">&lt;-</span> pairs <span class="sc">|&gt;</span></span>
+<span id="cb98-10"><a href="#cb98-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(month_totals, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"before_month"</span> <span class="ot">=</span> <span class="st">"month"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb98-11"><a href="#cb98-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">before_total =</span> total) <span class="sc">|&gt;</span></span>
+<span id="cb98-12"><a href="#cb98-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(month_totals, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"after_month"</span> <span class="ot">=</span> <span class="st">"month"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb98-13"><a href="#cb98-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">after_total =</span> total) <span class="sc">|&gt;</span></span>
+<span id="cb98-14"><a href="#cb98-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">pct_change =</span> (after_total <span class="sc">-</span> before_total) <span class="sc">/</span> before_total <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb98-15"><a href="#cb98-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb98-16"><a href="#cb98-16" aria-hidden="true" tabindex="-1"></a>pair_change <span class="sc">|&gt;</span></span>
+<span id="cb98-17"><a href="#cb98-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(group) <span class="sc">|&gt;</span></span>
+<span id="cb98-18"><a href="#cb98-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">mean_change =</span> <span class="fu">mean</span>(pct_change), <span class="at">median_change =</span> <span class="fu">median</span>(pct_change))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 3
+  group    mean_change median_change
+  &lt;chr&gt;          &lt;dbl&gt;         &lt;dbl&gt;
+1 Non-wave        1.08         -3.51
+2 Wave           18.5          16.0 </code></pre>
+</div>
+</div>
+</section>
+<section id="mean-and-median-are-close-enough-that-i-will-say-our-outliers-are-not-distorting-tooooooo-much" class="level1">
+<h1>mean and median are close enough that i will say our outliers are not distorting tooooooo much</h1>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb100"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a><span class="co"># each destination's share of that month's clicks</span></span>
+<span id="cb100-2"><a href="#cb100-2" aria-hidden="true" tabindex="-1"></a>dest_share <span class="ot">&lt;-</span> link_clicks <span class="sc">|&gt;</span></span>
+<span id="cb100-3"><a href="#cb100-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(month) <span class="sc">|&gt;</span></span>
+<span id="cb100-4"><a href="#cb100-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
+<span id="cb100-5"><a href="#cb100-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb100-6"><a href="#cb100-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(month, curr, share)</span>
+<span id="cb100-7"><a href="#cb100-7" aria-hidden="true" tabindex="-1"></a><span class="co"># how much did the destination mix change between two months?</span></span>
+<span id="cb100-8"><a href="#cb100-8" aria-hidden="true" tabindex="-1"></a>mix_shift <span class="ot">&lt;-</span> <span class="cf">function</span>(before, after) {</span>
+<span id="cb100-9"><a href="#cb100-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">full_join</span>(</span>
+<span id="cb100-10"><a href="#cb100-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(dest_share, month <span class="sc">==</span> before),</span>
+<span id="cb100-11"><a href="#cb100-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(dest_share, month <span class="sc">==</span> after),</span>
+<span id="cb100-12"><a href="#cb100-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"curr"</span>, <span class="at">suffix =</span> <span class="fu">c</span>(<span class="st">"_before"</span>, <span class="st">"_after"</span>)</span>
+<span id="cb100-13"><a href="#cb100-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb100-14"><a href="#cb100-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">replace_na</span>(<span class="fu">list</span>(<span class="at">share_before =</span> <span class="dv">0</span>, <span class="at">share_after =</span> <span class="dv">0</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb100-15"><a href="#cb100-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">shift =</span> <span class="fu">sum</span>(<span class="fu">abs</span>(share_after <span class="sc">-</span> share_before)) <span class="sc">/</span> <span class="dv">2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb100-16"><a href="#cb100-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">pull</span>(shift)</span>
+<span id="cb100-17"><a href="#cb100-17" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb100-18"><a href="#cb100-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb100-19"><a href="#cb100-19" aria-hidden="true" tabindex="-1"></a><span class="co"># how many of the top 10 destinations are the same in both months?</span></span>
+<span id="cb100-20"><a href="#cb100-20" aria-hidden="true" tabindex="-1"></a>top10_overlap <span class="ot">&lt;-</span> <span class="cf">function</span>(before, after) {</span>
+<span id="cb100-21"><a href="#cb100-21" aria-hidden="true" tabindex="-1"></a>  top <span class="ot">&lt;-</span> <span class="cf">function</span>(m) {</span>
+<span id="cb100-22"><a href="#cb100-22" aria-hidden="true" tabindex="-1"></a>    link_clicks <span class="sc">|&gt;</span></span>
+<span id="cb100-23"><a href="#cb100-23" aria-hidden="true" tabindex="-1"></a>      <span class="fu">filter</span>(month <span class="sc">==</span> m) <span class="sc">|&gt;</span></span>
+<span id="cb100-24"><a href="#cb100-24" aria-hidden="true" tabindex="-1"></a>      <span class="fu">slice_max</span>(<span class="at">order_by =</span> n, <span class="at">n =</span> <span class="dv">10</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb100-25"><a href="#cb100-25" aria-hidden="true" tabindex="-1"></a>      <span class="fu">pull</span>(curr)</span>
+<span id="cb100-26"><a href="#cb100-26" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb100-27"><a href="#cb100-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">length</span>(<span class="fu">intersect</span>(<span class="fu">top</span>(before), <span class="fu">top</span>(after)))</span>
+<span id="cb100-28"><a href="#cb100-28" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb100-29"><a href="#cb100-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb100-30"><a href="#cb100-30" aria-hidden="true" tabindex="-1"></a>pair_change <span class="ot">&lt;-</span> pair_change <span class="sc">|&gt;</span></span>
+<span id="cb100-31"><a href="#cb100-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb100-32"><a href="#cb100-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">mix_shift =</span> <span class="fu">map2_dbl</span>(before_month, after_month, mix_shift),</span>
+<span id="cb100-33"><a href="#cb100-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">overlap   =</span> <span class="fu">map2_int</span>(before_month, after_month, top10_overlap)</span>
+<span id="cb100-34"><a href="#cb100-34" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb100-35"><a href="#cb100-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb100-36"><a href="#cb100-36" aria-hidden="true" tabindex="-1"></a>pair_change <span class="sc">|&gt;</span></span>
+<span id="cb100-37"><a href="#cb100-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(group) <span class="sc">|&gt;</span></span>
+<span id="cb100-38"><a href="#cb100-38" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">mean_shift =</span> <span class="fu">mean</span>(mix_shift), <span class="at">mean_overlap =</span> <span class="fu">mean</span>(overlap))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 3
+  group    mean_shift mean_overlap
+  &lt;chr&gt;         &lt;dbl&gt;        &lt;dbl&gt;
+1 Non-wave      0.116          8.9
+2 Wave          0.130          8.6</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb102"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(pair_change, <span class="fu">aes</span>(<span class="at">x =</span> group, <span class="at">y =</span> pct_change, <span class="at">colour =</span> group)) <span class="sc">+</span></span>
+<span id="cb102-2"><a href="#cb102-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">0</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb102-3"><a href="#cb102-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.1</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb102-4"><a href="#cb102-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stat_summary</span>(<span class="at">fun =</span> mean, <span class="at">geom =</span> <span class="st">"crossbar"</span>, <span class="at">width =</span> <span class="fl">0.4</span>) <span class="sc">+</span></span>
+<span id="cb102-5"><a href="#cb102-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey50"</span>, <span class="st">"#E0218A"</span>), <span class="at">guide =</span> <span class="st">"none"</span>) <span class="sc">+</span></span>
+<span id="cb102-6"><a href="#cb102-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"% change in clicks (before to after)"</span>,</span>
+<span id="cb102-7"><a href="#cb102-7" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"Do wave months get a bigger jump in Wikipedia clicks?"</span>) <span class="sc">+</span></span>
+<span id="cb102-8"><a href="#cb102-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Working_To_Draft_files/figure-html/unnamed-chunk-23-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb103"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb103-1"><a href="#cb103-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(pair_change, <span class="fu">aes</span>(<span class="at">x =</span> group, <span class="at">y =</span> mix_shift, <span class="at">colour =</span> group)) <span class="sc">+</span></span>
+<span id="cb103-2"><a href="#cb103-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.1</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb103-3"><a href="#cb103-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stat_summary</span>(<span class="at">fun =</span> mean, <span class="at">geom =</span> <span class="st">"crossbar"</span>, <span class="at">width =</span> <span class="fl">0.4</span>) <span class="sc">+</span></span>
+<span id="cb103-4"><a href="#cb103-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey50"</span>, <span class="st">"#E0218A"</span>), <span class="at">guide =</span> <span class="st">"none"</span>) <span class="sc">+</span></span>
+<span id="cb103-5"><a href="#cb103-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Shift in destination mix (0 = same, 1 = totally different)"</span>,</span>
+<span id="cb103-6"><a href="#cb103-6" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"Do readers go to different pages in wave months?"</span>) <span class="sc">+</span></span>
+<span id="cb103-7"><a href="#cb103-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Working_To_Draft_files/figure-html/unnamed-chunk-23-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb104"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb104-1"><a href="#cb104-1" aria-hidden="true" tabindex="-1"></a>pair_change <span class="sc">|&gt;</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(pct_change)) <span class="sc">|&gt;</span> <span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 9
+  pair_no group    before_month after_month before_total after_total pct_change
+    &lt;int&gt; &lt;chr&gt;    &lt;date&gt;       &lt;date&gt;             &lt;dbl&gt;       &lt;dbl&gt;      &lt;dbl&gt;
+1       9 Wave     2025-12-01   2026-01-01         11929       21095       76.8
+2       1 Wave     2018-12-01   2019-01-01         30378       42185       38.9
+3       1 Non-wave 2017-12-01   2018-01-01         22379       30215       35.0
+# ℹ 2 more variables: mix_shift &lt;dbl&gt;, overlap &lt;int&gt;</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb106"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb106-1"><a href="#cb106-1" aria-hidden="true" tabindex="-1"></a>pair_change <span class="sc">|&gt;</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(mix_shift)) <span class="sc">|&gt;</span> <span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 9
+  pair_no group    before_month after_month before_total after_total pct_change
+    &lt;int&gt; &lt;chr&gt;    &lt;date&gt;       &lt;date&gt;             &lt;dbl&gt;       &lt;dbl&gt;      &lt;dbl&gt;
+1       9 Wave     2025-12-01   2026-01-01         11929       21095     76.8  
+2       6 Non-wave 2020-02-01   2020-03-01         45647       30760    -32.6  
+3       9 Non-wave 2022-12-01   2023-01-01         21406       21380     -0.121
+# ℹ 2 more variables: mix_shift &lt;dbl&gt;, overlap &lt;int&gt;</code></pre>
+</div>
+</div>
 </section>
 
 </main>

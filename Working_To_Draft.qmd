@@ -709,14 +709,91 @@ top_month_is_wave <- top_month$month %in% wave_months
 top_month
 ```
 
-## Note: What surprised me in the data
+## Percent Change and Wave Comparison
+```{r}
+# stack the wave pairs and their matched non-wave pairs into one table
+pairs <- bind_rows(
+  wave_pairs |> mutate(pair_no = row_number(), group = "Wave"),
+  bind_rows(matches) |> mutate(group = "Non-wave")
+) |>
+  select(pair_no, group, before_month, after_month)
 
-The first thing that surprised me was at the data infrastructure level, where the CCC data had different column names for the same measurements across its three phases. It made me remember that even at the Harvard level, there are some basic data management principles that you may not think about at the collection level that people using your data will certainly come face to face with. This was a good reminder to use best practices even in class assignments!
+# look up each pair's before and after total clicks, then calculate % change
+pair_change <- pairs |>
+  left_join(month_totals, by = c("before_month" = "month")) |>
+  rename(before_total = total) |>
+  left_join(month_totals, by = c("after_month" = "month")) |>
+  rename(after_total = total) |>
+  mutate(pct_change = (after_total - before_total) / before_total * 100)
 
-At the data level, I was surprised about:
+pair_change |>
+  group_by(group) |>
+  summarise(mean_change = mean(pct_change), median_change = median(pct_change))
+```
 
-- **The article I was studying changed its name.** Climate_change sends about 13,000 readers to Global_warming in September 2019, which looked backwards until I found out the page was moved on August 21, 2020. So the source page switches partway through my study window, and click totals from before and after that date come from two different articles.
-- **Wave months do not reliably boost click levels.** The month with the highest click level was not a  wave month.
-- **My biggest protest month (March 2026) had one of the lowest click counts.** I believe this is because the protest counts come from the large multi-tagged protests and not explicitly climate related protests. This made me rethink including the amount of multitagged protests that I decided on keeping.
-- **Clicks fall a lot over the years.** Monthly clicks drop from roughly 40-55 thousand in 2019-2020 to about 10-20 thousand by 2026, whether or not it is a wave month. That decline is bigger than any wave effect I can see.
-- **The cleaned data is tiny.** I braced for "one million mb", but after filtering to one source page, each month is only a few hundred to a few thousand rows. The slow part was parsing the huge raw files, not storing the results.
+# mean and median are close enough that i will say our outliers are not distorting tooooooo much
+
+```{r}
+# each destination's share of that month's clicks
+dest_share <- link_clicks |>
+  group_by(month) |>
+  mutate(share = n / sum(n)) |>
+  ungroup() |>
+  select(month, curr, share)
+# how much did the destination mix change between two months?
+mix_shift <- function(before, after) {
+  full_join(
+    filter(dest_share, month == before),
+    filter(dest_share, month == after),
+    by = "curr", suffix = c("_before", "_after")
+  ) |>
+    replace_na(list(share_before = 0, share_after = 0)) |>
+    summarise(shift = sum(abs(share_after - share_before)) / 2) |>
+    pull(shift)
+}
+
+# how many of the top 10 destinations are the same in both months?
+top10_overlap <- function(before, after) {
+  top <- function(m) {
+    link_clicks |>
+      filter(month == m) |>
+      slice_max(order_by = n, n = 10, with_ties = FALSE) |>
+      pull(curr)
+  }
+  length(intersect(top(before), top(after)))
+}
+
+pair_change <- pair_change |>
+  mutate(
+    mix_shift = map2_dbl(before_month, after_month, mix_shift),
+    overlap   = map2_int(before_month, after_month, top10_overlap)
+  )
+
+pair_change |>
+  group_by(group) |>
+  summarise(mean_shift = mean(mix_shift), mean_overlap = mean(overlap))
+```
+```{r}
+ggplot(pair_change, aes(x = group, y = pct_change, colour = group)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_jitter(width = 0.1, size = 3) +
+  stat_summary(fun = mean, geom = "crossbar", width = 0.4) +
+  scale_colour_manual(values = c("grey50", "#E0218A"), guide = "none") +
+  labs(x = NULL, y = "% change in clicks (before to after)",
+       title = "Do wave months get a bigger jump in Wikipedia clicks?") +
+  theme_minimal()
+
+ggplot(pair_change, aes(x = group, y = mix_shift, colour = group)) +
+  geom_jitter(width = 0.1, size = 3) +
+  stat_summary(fun = mean, geom = "crossbar", width = 0.4) +
+  scale_colour_manual(values = c("grey50", "#E0218A"), guide = "none") +
+  labs(x = NULL, y = "Shift in destination mix (0 = same, 1 = totally different)",
+       title = "Do readers go to different pages in wave months?") +
+  theme_minimal()
+```
+
+```{r}
+pair_change |> arrange(desc(pct_change)) |> slice_head(n = 3)
+pair_change |> arrange(desc(mix_shift)) |> slice_head(n = 3)
+```
+
