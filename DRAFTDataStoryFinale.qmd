@@ -3,14 +3,416 @@ title: "DRAFT_Data_Story_Finale"
 format: html
 ---
 
-## Intro
+## Introduction: Collective Consciousness in the Streets and in the Commons
 
-Over the last few years, I have taken an interst into open source knowledge repositories, and find wikipedia to be one of the last few real and true strongholds of the people. I am interested in these manifestations of collective concisouness, and find myself relating the anti caplitalist rebellion of true open source knowledge to collective action which oft culminates in a protest movement. When met with the opportunity to spend itme exmaning quanitiaive data in a sociological context, I found myself wanting to explore the relaitonship between collective action manifesting in public spaces versus manifesting onlune. To this point, in tune with the environmebtal sociologiy focus on ym maters degree, I ask
+Over the last few years, I have become deeply interested in open-source knowledge repositories, and I increasingly view Wikipedia as one of the last genuine digital strongholds of the people. Built outside the enclosures of corporate paywalls and algorithmic feeds, Wikipedia operates as a living archive of **collective consciousness;** a commons where shared understanding is continuously negotiated, recorded, and held in public trust. To me, the anti-capitalist rebellion of open-source knowledge shares a lineage with physical collective action: both insist that public life and shared truth belong to everyone, and both frequently crystallize in response to systemic crisis.
 
-How do the Wikipedia pages people click on from the "Climate change" article change during months with major U.S. climate protests?
+Given the opportunity to examine large-scale quantitative data through a sociological lens, I wanted to explore the relationship between these two arenas of collective action—one unfolding in public squares, the other across shared digital infrastructure. Bringing this curiosity into conversation with the environmental sociology focus of my master’s degree, I ask:
 
-## Data Sources
+> **How do the Wikipedia pages people click on from the "Climate change" article change during months with major U.S. climate protests?**
 
-- **Protests:** The [Crowd Counting Consortium (CCC)](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/6OPP7H) collects data on protest events in the United States. I will use monthly counts of climate and environmental protests, defining a **protest wave** as a month in the top 10% of counts.
-- **Wikipedia clicks:** The [Wikimedia Clickstream dataset](https://dumps.wikimedia.org/other/clickstream/) records clicks between Wikipedia pages each month. I will focus on links from the "Climate change" article to see which pages people visit next.
+To move from theory to empirical evidence, this data story documents how I assembled, cleaned, and validated nearly a decade of data from two public archives: protest event records from the **Crowd Counting Consortium (CCC)** and monthly article-to-article referral logs from the **Wikimedia Clickstream**. Along the way, wrestling with raw data revealed structural quirks in both repositories; from shifting database schemas and multi-issue megaprotests to a historic Wikipedia page rename and a long-term secular decline in web traffic.
 
+## Map
+
+This data story follows the project in the order I built it, from protest in public squares to reading in the digital commons, before bringing the two together. Drawing on nearly a decade of records, I document how I assembled, cleaned and compared them, and how each choice shapes what we can claim.
+
+| Section | Guiding question | What happens there |
+|:--|:--|:--|
+| **1. Two archives** | Who made these records, and what do they miss? | I introduce the Crowd Counting Consortium and Wikimedia Clickstream. |
+| **2. The streets** | When did climate protest surge? | I clean the protest records and identify protest waves. |
+| **3. The commons** | Where did readers go next? | I trace clicks from the climate article, including its historic rename. |
+| **4. The meeting point** | Did reading paths change during waves? | I compare wave months with matched non-wave months. |
+| **5. The limits** | What can we conclude? | I examine an unusual traffic spike, the decline in clicks and what remains unknown. |
+
+
+
+## Where the Data Comes From (and What It Leaves Out)
+
+Any commons leaves traces, though never all of them. On the offline side, the **Crowd Counting Consortium (CCC)**—a joint project of Harvard Kennedy School and the University of Connecticut—tracks political demonstrations across the United States from news and public reports. It captures public crowd action in the U.S., not private feelings, non-U.S. protests, or events that never made it into public reporting.
+
+On the online side, **Wikimedia Clickstream** releases monthly tables of `(prev, curr)` page transitions on English Wikipedia when a link is clicked at least 10 times in a month. It shows where readers move from one page to another, not who they are, whether they marched last weekend, or why they clicked. 
+
+## Cleaning Protest Data and Defining Waves
+
+CCC records arrive across three time periods, so the first step was reading all three files as text, lowercasing column names, and stacking them. Right away, I ran into a classic data-management annoyance: across collection phases, the same issue measurement showed up under three different column names (`issues`, `issue_tags`, and `issue_tags_summary`). Even at the Harvard level, apparently, database naming habits can make downstream users earn their keep.
+
+```{r}
+#| echo: false 
+library(tidyverse)
+library(lubridate)
+```
+## Cleaning Protest Data and Defining Waves
+
+CCC records arrive across three time periods, so the first step was reading all three files as text, lowercasing column names, and stacking them. Right away, I ran into a classic data-management annoyance: across collection phases, the same issue measurement showed up under three different column names (`issues`, `issue_tags`, and `issue_tags_summary`). I combined them into a single `topic` column and kept events tagged with "environment" or "climate." I have not tested whether tagging practices changed across these periods.
+
+This filter casts a wide net, including multi-issue megaprotests. I chose to keep them because climate change is not separate from the institutions that enabled unevenly distributed environmental harms. Including that complexity may aid the analysis, although climate may have been a minor theme at some events. Untagged events (2.4% of all records) appear in every year, more often in 2017 and 2018. I drop them because they are a small share of the data, recognizing that this may affect earlier years more.
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+```
+
+```{r}
+#| label: clean-protests
+#| message: false
+ccc_files <- list.files("data/raw/ccc", pattern = "\\.csv(\\.gz)?$",
+                        full.names = TRUE)
+
+# read as text, lower-case the names, and stack the three files
+ccc_raw <- ccc_files |>
+  map(\(f) read_csv(f, col_types = cols(.default = col_character())) |>
+        rename_with(tolower)) |>
+  bind_rows() |>
+  # take the first non-missing of the three topic columns
+  mutate(topic = coalesce(issue_tags, issues, issue_tags_summary))
+
+untagged_share <- mean(is.na(ccc_raw$topic))
+
+# untagged events drop out at this filter
+climate <- ccc_raw |>
+  filter(str_detect(str_to_lower(topic), "environment|climate")) |>
+  mutate(date  = as_date(parse_date_time(date, orders = c("ymd", "mdy"))),
+         month = floor_date(date, "month"))
+```
+
+To identify waves, I counted events by month from December 2017, when my click comparisons can begin, through April 2026, the last month I treat as complete. Of these 101 months, 11 reach the wave threshold. Four fall in March and three in January, a seasonal pattern that led me to match comparisons by calendar month.
+
+```{r}
+#| label: define-waves
+study_start <- ymd("2017-12-01")
+study_end   <- floor_date(max(climate$date, na.rm = TRUE), "month") %m-% months(1)
+
+monthly_window <- climate |>
+  count(month, name = "protests") |>
+  filter(month >= study_start, month <= study_end)
+
+# a wave is a month at or above the 90th percentile
+wave_cutoff <- quantile(monthly_window$protests, 0.90)
+monthly_window <- monthly_window |> mutate(wave = protests >= wave_cutoff)
+
+# tests: stop the render if something is off
+stopifnot(
+  "expected 3 CCC files"       = length(ccc_files) == 3,
+  "too many untagged events"   = untagged_share < 0.05,
+  "too many unreadable dates"  = mean(is.na(climate$date)) < 0.01,
+  "a month is missing"         = nrow(monthly_window) ==
+    length(seq(study_start, study_end, by = "month")),
+  "expected 11 wave months"    = sum(monthly_window$wave) == 11
+)
+```
+
+A few months tower over the rest, washing out an uncapped heat map. Half of all months in the dataset have 122 events or fewer, while the largest has 3,636. I therefore cap the colour scale at 350, near the 90th percentile. The cap changes only the colour, not the counts.
+
+```{r}
+#| label: fig-protests
+#| fig-cap: "Environment and climate protest events per month. Outlines mark protest waves; colour is capped at 350."
+#| fig-width: 8
+#| fig-height: 5
+cap <- 350
+
+heat <- climate |>
+  count(month, name = "protests") |>
+  mutate(year = factor(year(month)),
+         mon  = month(month, label = TRUE),
+         wave = month %in% monthly_window$month[monthly_window$wave])
+
+ggplot(heat, aes(mon, fct_rev(year), fill = protests)) +
+  geom_tile(colour = "white") +
+  geom_tile(data = filter(heat, wave), fill = NA,
+            colour = "black", linewidth = 0.8) +
+  geom_text(aes(label = protests, colour = protests > 220), size = 3) +
+  scale_colour_manual(values = c("black", "white"), guide = "none") +
+  scale_fill_gradientn(
+    colours = c("#FFF5F9", "#FAC4DA", "#F27BAE", "#C2185B", "#7A0F3D"),
+    limits = c(0, cap), oob = scales::squish, name = "Protests"
+  ) +
+  labs(x = NULL, y = NULL) +
+  theme_minimal() +
+  theme(panel.grid = element_blank())
+```
+
+## Following Readers Through the Commons
+
+Before following any clicks, I needed to know which months to follow. For each wave pair, I chose an unused non-wave pair from the same calendar month, taking the closest year available. These 20 pairs span 40 months.
+
+```{r}
+#| label: match-pairs
+month_pairs <- monthly_window |>
+  mutate(before_month = lag(month), before_is_wave = lag(wave)) |>
+  filter(!is.na(before_month)) |>
+  rename(after_month = month, after_is_wave = wave)
+
+wave_pairs <- month_pairs |>
+  filter(after_is_wave, !before_is_wave) |>
+  mutate(pair_no = row_number())
+
+# months right before any wave cannot end a comparison pair
+before_wave <- month_pairs |> filter(after_is_wave) |> pull(before_month)
+
+candidates <- month_pairs |>
+  filter(!after_is_wave, !before_is_wave, !after_month %in% before_wave)
+
+# same calendar month, closest year, never reused
+matches <- list()
+used <- as.Date(character())
+for (i in seq_len(nrow(wave_pairs))) {
+  w <- wave_pairs[i, ]
+  matches[[i]] <- candidates |>
+    filter(month(after_month) == month(w$after_month),
+           !after_month %in% used) |>
+    arrange(abs(year(after_month) - year(w$after_month)), after_month) |>
+    slice(1) |>
+    mutate(pair_no = i)
+  used <- c(used, matches[[i]]$after_month)
+}
+
+pairs <- bind_rows(
+  wave_pairs |> mutate(group = "Wave"),
+  bind_rows(matches) |> mutate(group = "Non-wave")
+) |>
+  select(pair_no, group, before_month, after_month)
+```
+
+I first tested my approach on September 2019, filtering for clicks that began at `Climate_change`. One path stood out: 13,085 clicks led to `Global_warming`. What was this phenomenon commonly called then? A look at Wikipedia's history revealed that the main "Global warming" article was renamed "Climate change" in August 2020. The name of my starting point had changed along with the archive. I therefore follow `Global_warming` before the rename and `Climate_change` after it. No pair straddles the change, although three matched sets compare across it.
+
+Each Clickstream file is large, so my script downloads one month, keeps the relevant source page, saves the result and deletes the raw file. I analyse only `link` clicks, meaning movements through links between articles.
+
+```{r}
+#| label: get-clicks
+#| message: false
+needed_months <- pairs |>
+  select(before_month, after_month) |>
+  pivot_longer(everything(), values_to = "month") |>
+  distinct(month) |>
+  arrange(month) |>
+  mutate(
+    ym          = format(month, "%Y-%m"),
+    source_page = if_else(month < ymd("2020-08-01"),
+                          "Global_warming", "Climate_change"),
+    file = paste0("clickstream-enwiki-", ym, ".tsv.gz"),
+    url  = paste0("https://dumps.wikimedia.org/other/clickstream/",
+                  ym, "/", file)
+  )
+
+dir.create("data/processed/clickstream", recursive = TRUE, showWarnings = FALSE)
+saveRDS(needed_months, "data/processed/needed_months.rds")
+
+saved <- file.path("data/processed/clickstream",
+                   paste0(needed_months$ym, ".rds"))
+# download only if a month is missing
+if (!all(file.exists(saved))) source("download_clickstream.R", local = new.env())
+
+all_clicks  <- saved |> map(readRDS) |> bind_rows()
+link_clicks <- all_clicks |> filter(type == "link")
+
+page_check <- all_clicks |>
+  distinct(month, prev) |>
+  left_join(select(needed_months, month, source_page), by = "month")
+
+stopifnot(
+  "expected 20 pairs"        = nrow(pairs) == 20,
+  "expected 40 months"       = nrow(needed_months) == 40,
+  "August 2020 is mixed"     = !ymd("2020-08-01") %in% needed_months$month,
+  "a month has no rows"      = setequal(all_clicks$month, needed_months$month),
+  "wrong source page"        = all(page_check$prev == page_check$source_page),
+  "bad click count"          = all(!is.na(all_clicks$n) & all_clicks$n > 0),
+  "duplicated row"           =
+    !any(duplicated(select(all_clicks, month, prev, curr, type)))
+)
+```
+
+A first look shows the most travelled paths under each title. Because overall click totals also fell over time, I compare consecutive months and do not rely on raw totals alone.
+
+```{r}
+#| label: fig-destinations
+#| fig-cap: "top destinations under each article title. totals cover 14 study months for Global warming and 26 for Climate change, so panels are not directly comparable."
+#| fig-width: 9
+#| fig-height: 5
+top10 <- link_clicks |>
+  summarise(total = sum(n), .by = c(prev, curr)) |>
+  slice_max(total, n = 10, by = prev) |>
+  mutate(prev = str_replace_all(prev, "_", " "),
+         curr = fct_reorder(str_replace_all(curr, "_", " "), total))
+
+ggplot(top10, aes(total, curr)) +
+  geom_col(fill = "#C2185B") +
+  facet_wrap(~prev, scales = "free") +
+  scale_x_continuous(labels = scales::comma, n.breaks = 4) +
+  labs(x = "Total link clicks", y = NULL) +
+  theme_minimal()
+```
+## Where the Streets Meet the Commons
+
+Here, the two archives meet. For each pair of months, I list the ten most-clicked destinations and count how many appear in both. A score of ten means the same pages remained at the top, although their order may have changed. A lower score means new pages entered the list. I then compare the median score for wave pairs with that of their non-wave matches.
+
+
+```{r}
+#| label: compare-pairs
+spike_months <- ymd(c("2025-12-01", "2026-01-01"))
+
+neighbours <- link_clicks |>
+  filter(month %in% ymd(c("2025-12-01", "2026-02-01"))) |>
+  summarise(neighbour_avg = sum(n) / 2, .by = curr)
+
+# flag January counts at least 10x the neighbouring average (floor of 10)
+flagged <- link_clicks |>
+  filter(month == ymd("2026-01-01")) |>
+  left_join(neighbours, by = "curr") |>
+  mutate(neighbour_avg = replace_na(neighbour_avg, 0)) |>
+  filter(n / pmax(neighbour_avg, 10) >= 10)
+
+clean_clicks <- link_clicks |>
+  filter(!(month %in% spike_months & curr %in% flagged$curr))
+
+# how many top-10 destinations appear in both months?
+top_overlap <- function(before, after, clicks) {
+  top <- function(m) {
+    clicks |>
+      filter(month == m) |>
+      slice_max(order_by = n, n = 10, with_ties = FALSE) |>
+      pull(curr)
+  }
+  length(intersect(top(before), top(after)))
+}
+
+score_pairs <- function(clicks) {
+  pairs |>
+    mutate(overlap = map2_int(before_month, after_month,
+                              \(b, a) top_overlap(b, a, clicks)))
+}
+
+results     <- score_pairs(clean_clicks)
+medians     <- results |> summarise(median = median(overlap), .by = group)
+medians_raw <- score_pairs(link_clicks) |>
+  summarise(median = median(overlap), .by = group)
+
+stopifnot(
+  "expected 22 flagged pages"       = nrow(flagged) == 22,
+  "text says both medians are 9"    = all(medians$median == 9),
+  "text says spike changes nothing" = all(medians_raw$median == 9)
+)
+```
+
+```{r}
+# pull the top-10 page names for any given month
+get_top10 <- function(m) {
+  clean_clicks |>
+    filter(month == m) |>
+    slice_max(order_by = n, n = 10, with_ties = FALSE) |>
+    pull(curr)
+}
+
+# Inspect what changed during each of the 10 protest wave months
+wave_page_changes <- pairs |>
+  filter(group == "Wave") |>
+  mutate(
+    before_top10 = map(before_month, get_top10),
+    after_top10  = map(after_month, get_top10),
+    # Pages that entered the top 10 during the protest wave month
+    entered = map2(after_top10, before_top10, setdiff),
+    # Pages that got bumped out of the top 10
+    dropped = map2(before_top10, after_top10, setdiff)
+  ) |>
+  transmute(
+    wave_month = format(after_month, "%Y-%m"),
+    new_pages_in_top10 = map_chr(entered, \(x) if (length(x) == 0) "(No change)" else paste(x, collapse = ", ")),
+    dropped_from_top10 = map_chr(dropped, \(x) if (length(x) == 0) "(No change)" else paste(x, collapse = ", "))
+  )
+
+# Print the full table without truncating column text
+print(wave_page_changes, n = Inf, width = Inf)
+```
+
+
+Both medians were nine of ten, a difference of zero and short of my two-page threshold. Across the ten matched sets, the wave pair changed more in four, less in three and equally in three. No set differed by more than one page. By my rule, there is no evidence that protest waves accompanied a shift in the most-travelled paths.
+
+```{r}
+#| label: fig-overlap
+#| fig-cap: "Difference in top-10 turnover between each protest wave month and its matched non-wave month. Bars to the right mean more new pages entered the top 10 during the protest wave."
+#| fig-width: 8.5
+#| fig-height: 5.5
+
+diff_fig <- results |>
+  mutate(new_pages = 10 - overlap) |>
+  summarise(
+    wave_month  = after_month[group == "Wave"],
+    match_month = after_month[group == "Non-wave"],
+    wave_new    = new_pages[group == "Wave"],
+    match_new   = new_pages[group == "Non-wave"],
+    diff        = wave_new - match_new,
+    .by = pair_no
+  ) |>
+  mutate(
+    label = paste(format(wave_month, "%b %Y"), "vs.", format(match_month, "%b %Y")),
+    label = fct_reorder(label, as.numeric(wave_month), .desc = TRUE),
+    outcome = case_when(
+      diff > 0 ~ "More new pages in wave",
+      diff < 0 ~ "Fewer new pages in wave",
+      TRUE     ~ "Same number of new pages"
+    )
+  )
+
+ggplot(diff_fig, aes(x = diff, y = label)) +
+  geom_vline(xintercept = 0, colour = "#B08D9E", linewidth = 0.8) +
+  geom_col(aes(fill = outcome), width = 0.55) +
+  # Show a soft pink dot at 0 so tied months are clearly visible
+  geom_point(
+    data = filter(diff_fig, diff == 0),
+    colour = "#C49BB0",
+    size = 3.8
+  ) +
+  geom_text(
+    aes(
+      label = case_when(
+        diff > 0 ~ "1 more new page",
+        diff < 0 ~ "1 fewer new page",
+        TRUE     ~ "No difference"
+      ),
+      hjust = case_when(
+        diff > 0 ~ -0.12,
+        diff < 0 ~ 1.12,
+        TRUE     ~ -0.22
+      )
+    ),
+    size = 3.3,
+    colour = "#4A2536"
+  ) +
+  scale_fill_manual(
+    values = c(
+      "More new pages in wave"  = "#C2185B", # deep magenta-pink
+      "Fewer new pages in wave" = "#F48FB1", # soft pastel pink
+      "Same number of new pages" = "#C49BB0" # muted dusty rose
+    )
+  ) +
+  scale_x_continuous(
+    limits = c(-1.85, 1.85),
+    breaks = c(-1, 0, 1),
+    labels = c(
+      "-1\n(Wave had fewer new pages)",
+      "0\n(Exact tie)",
+      "+1\n(Wave had more new pages)"
+    )
+  ) +
+  labs(
+    title = "Did protest waves bring new pages into Wikipedia's top 10?",
+    subtitle = "Difference in new top-10 destinations: protest wave month minus matched normal month",
+    x = NULL,
+    y = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(face = "bold", colour = "#3B1325"),
+    plot.subtitle = element_text(colour = "#6E4759", margin = margin(b = 12)),
+    axis.text = element_text(colour = "#4A2536"),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.y = element_line(colour = "#FDF2F7")
+  )
+```
+
+## Data
+
+- Crowd Counting Consortium. *Crowd Counting Consortium Data*. Harvard Dataverse. <https://doi.org/10.7910/DVN/6OPP7H>
+- Wikimedia Foundation. *Wikipedia Clickstream*. <https://dumps.wikimedia.org/other/clickstream/>

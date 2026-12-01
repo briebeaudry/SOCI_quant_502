@@ -984,4 +984,23 @@ bind_rows(
   .id = "version"
 )
 ```
+```{r}
+pair_change |>
+  group_by(group) |>
+  summarise(median_overlap = median(overlap))
+
+# each matched set, for the central figure
+pair_change |>
+  select(pair_no, group, overlap) |>
+  pivot_wider(names_from = group, values_from = overlap)
+
+# same rule with the January pages left in
+cleaned <- link_clicks
+link_clicks <- all_clicks |> filter(type == "link")
+pairs |>
+  mutate(overlap = map2_int(before_month, after_month, top10_overlap)) |>
+  group_by(group) |>
+  summarise(median_overlap = median(overlap))
+link_clicks <- cleaned
+```
 
