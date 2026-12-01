@@ -7,7 +7,7 @@ format: html
 
 Over the last few years, I have become deeply interested in open-source knowledge repositories, and I increasingly view Wikipedia as one of the last genuine digital strongholds of the people. Built outside the enclosures of corporate paywalls and algorithmic feeds, Wikipedia operates as a living archive of **collective consciousness;** a commons where shared understanding is continuously negotiated, recorded, and held in public trust. To me, the anti-capitalist rebellion of open-source knowledge shares a lineage with physical collective action: both insist that public life and shared truth belong to everyone, and both frequently crystallize in response to systemic crisis.
 
-Given the opportunity to examine large-scale quantitative data through a sociological lens, I wanted to explore the relationship between these two arenas of collective action—one unfolding in public squares, the other across shared digital infrastructure. Bringing this curiosity into conversation with the environmental sociology focus of my master’s degree, I ask:
+Given the opportunity to examine large-scale quantitative data through a sociological lens, I wanted to explore the relationship between these two arenas of collective action; one unfolding in public squares, the other across shared digital infrastructure. Bringing this curiosity into conversation with the environmental sociology focus of my master’s degree, I ask:
 
 > **How do the Wikipedia pages people click on from the "Climate change" article change during months with major U.S. climate protests?**
 
@@ -29,22 +29,20 @@ This data story follows the project in the order I built it, from protest in pub
 
 ## Where the Data Comes From (and What It Leaves Out)
 
-Any commons leaves traces, though never all of them. On the offline side, the **Crowd Counting Consortium (CCC)**—a joint project of Harvard Kennedy School and the University of Connecticut—tracks political demonstrations across the United States from news and public reports. It captures public crowd action in the U.S., not private feelings, non-U.S. protests, or events that never made it into public reporting.
+Any commons leaves traces, though never all of them. On the offline side, the **Crowd Counting Consortium (CCC)**,a joint project of Harvard Kennedy School and the University of Connecticut, tracks political demonstrations across the United States from news and public reports. It captures public crowd action in the U.S., not private feelings, non-U.S. protests, or events that never made it into public reporting.
 
 On the online side, **Wikimedia Clickstream** releases monthly tables of `(prev, curr)` page transitions on English Wikipedia when a link is clicked at least 10 times in a month. It shows where readers move from one page to another, not who they are, whether they marched last weekend, or why they clicked. 
 
 ## Cleaning Protest Data and Defining Waves
 
-CCC records arrive across three time periods, so the first step was reading all three files as text, lowercasing column names, and stacking them. Right away, I ran into a classic data-management annoyance: across collection phases, the same issue measurement showed up under three different column names (`issues`, `issue_tags`, and `issue_tags_summary`). Even at the Harvard level, apparently, database naming habits can make downstream users earn their keep.
+CCC records arrive across three time periods, so the first step was reading all three files as text, lowercasing column names, and stacking them. Right away, I ran into a classic data-management annoyance: across collection phases, the same issue measurement showed up under three different column names (`issues`, `issue_tags`, and `issue_tags_summary`). Even at the Harvard level, apparently, database naming habits can make downstream users earn their keep!
 
 ```{r}
 #| echo: false 
 library(tidyverse)
 library(lubridate)
 ```
-## Cleaning Protest Data and Defining Waves
 
-CCC records arrive across three time periods, so the first step was reading all three files as text, lowercasing column names, and stacking them. Right away, I ran into a classic data-management annoyance: across collection phases, the same issue measurement showed up under three different column names (`issues`, `issue_tags`, and `issue_tags_summary`). I combined them into a single `topic` column and kept events tagged with "environment" or "climate." I have not tested whether tagging practices changed across these periods.
 
 This filter casts a wide net, including multi-issue megaprotests. I chose to keep them because climate change is not separate from the institutions that enabled unevenly distributed environmental harms. Including that complexity may aid the analysis, although climate may have been a minor theme at some events. Untagged events (2.4% of all records) appear in every year, more often in 2017 and 2018. I drop them because they are a small share of the data, recognizing that this may affect earlier years more.
 
@@ -329,88 +327,125 @@ print(wave_page_changes, n = Inf, width = Inf)
 Both medians were nine of ten, a difference of zero and short of my two-page threshold. Across the ten matched sets, the wave pair changed more in four, less in three and equally in three. No set differed by more than one page. By my rule, there is no evidence that protest waves accompanied a shift in the most-travelled paths.
 
 ```{r}
-#| label: fig-overlap
-#| fig-cap: "Difference in top-10 turnover between each protest wave month and its matched non-wave month. Bars to the right mean more new pages entered the top 10 during the protest wave."
-#| fig-width: 8.5
-#| fig-height: 5.5
+#| label: prep-turnover
+#| message: false
 
-diff_fig <- results |>
-  mutate(new_pages = 10 - overlap) |>
-  summarise(
-    wave_month  = after_month[group == "Wave"],
-    match_month = after_month[group == "Non-wave"],
-    wave_new    = new_pages[group == "Wave"],
-    match_new   = new_pages[group == "Non-wave"],
-    diff        = wave_new - match_new,
-    .by = pair_no
-  ) |>
+# Step 1: Count how many new pages entered the top 10 in each month
+turnover_by_month <- results |>
   mutate(
-    label = paste(format(wave_month, "%b %Y"), "vs.", format(match_month, "%b %Y")),
-    label = fct_reorder(label, as.numeric(wave_month), .desc = TRUE),
-    outcome = case_when(
-      diff > 0 ~ "More new pages in wave",
-      diff < 0 ~ "Fewer new pages in wave",
-      TRUE     ~ "Same number of new pages"
+    new_pages = 10 - overlap,
+    month_label = format(after_month, "%b %Y"),
+    group_label = if_else(
+      group == "Wave",
+      "Protest wave month",
+      "Matched normal month"
     )
   )
 
-ggplot(diff_fig, aes(x = diff, y = label)) +
-  geom_vline(xintercept = 0, colour = "#B08D9E", linewidth = 0.8) +
-  geom_col(aes(fill = outcome), width = 0.55) +
-  # Show a soft pink dot at 0 so tied months are clearly visible
-  geom_point(
-    data = filter(diff_fig, diff == 0),
-    colour = "#C49BB0",
-    size = 3.8
-  ) +
+# Step 2: Reshape into one row per pair so we can compare Wave vs. Normal directly
+turnover_wide <- turnover_by_month |>
+  select(pair_no, group, month_label, new_pages) |>
+  pivot_wider(
+    names_from = group,
+    values_from = c(month_label, new_pages)
+  ) |>
+  mutate(
+    pair_label = paste0(`month_label_Wave`, " vs. ", `month_label_Non-wave`),
+    diff = `new_pages_Wave` - `new_pages_Non-wave`,
+    outcome = case_when(
+      diff > 0 ~ "Wave changed slightly more",
+      diff < 0 ~ "Wave changed slightly less",
+      TRUE ~ "Same amount of change"
+    )
+  ) |>
+  arrange(desc(pair_no)) |>
+  mutate(pair_label = fct_inorder(pair_label))
+
+```
+```{r}
+#| label: fig-turnover-raw
+#| fig-cap: "Number of new pages entering the top 10 compared to the prior month, shown for each protest wave month and its matched normal month."
+#| fig-width: 8.5
+#| fig-height: 6
+
+turnover_by_month |>
+  left_join(
+    select(turnover_wide, pair_no, pair_label),
+    by = "pair_no"
+  ) |>
+  ggplot(aes(x = new_pages, y = pair_label, fill = group_label)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.6) +
   geom_text(
-    aes(
-      label = case_when(
-        diff > 0 ~ "1 more new page",
-        diff < 0 ~ "1 fewer new page",
-        TRUE     ~ "No difference"
-      ),
-      hjust = case_when(
-        diff > 0 ~ -0.12,
-        diff < 0 ~ 1.12,
-        TRUE     ~ -0.22
-      )
-    ),
-    size = 3.3,
-    colour = "#4A2536"
+    aes(label = new_pages),
+    position = position_dodge(width = 0.7),
+    hjust = -0.4,
+    size = 3.2,
+    colour = "#3B1325"
   ) +
   scale_fill_manual(
     values = c(
-      "More new pages in wave"  = "#C2185B", # deep magenta-pink
-      "Fewer new pages in wave" = "#F48FB1", # soft pastel pink
-      "Same number of new pages" = "#C49BB0" # muted dusty rose
-    )
+      "Protest wave month" = "#C2185B",
+      "Matched normal month" = "#F48FB1"
+    ),
+    name = NULL
   ) +
   scale_x_continuous(
-    limits = c(-1.85, 1.85),
-    breaks = c(-1, 0, 1),
-    labels = c(
-      "-1\n(Wave had fewer new pages)",
-      "0\n(Exact tie)",
-      "+1\n(Wave had more new pages)"
-    )
+    limits = c(0, 3),
+    breaks = 0:3
   ) +
   labs(
-    title = "Did protest waves bring new pages into Wikipedia's top 10?",
-    subtitle = "Difference in new top-10 destinations: protest wave month minus matched normal month",
-    x = NULL,
+    title = "New top-10 pages in wave vs. normal months",
+    subtitle = "Count of pages entering the top 10 that were not in the top 10 the month before",
+    x = "Number of new pages",
     y = NULL
   ) +
-  theme_minimal(base_size = 11) +
+  theme_minimal() +
   theme(
-    legend.position = "none",
-    plot.title = element_text(face = "bold", colour = "#3B1325"),
-    plot.subtitle = element_text(colour = "#6E4759", margin = margin(b = 12)),
-    axis.text = element_text(colour = "#4A2536"),
-    panel.grid.minor = element_blank(),
-    panel.grid.major.y = element_line(colour = "#FDF2F7")
+    legend.position = "top",
+    panel.grid.minor = element_blank()
   )
 ```
+
+```{r}
+#| label: fig-turnover-diff
+#| fig-cap: "Difference in new top-10 pages between each protest wave month and its matched normal month."
+#| fig-width: 8.5
+#| fig-height: 5.5
+
+ggplot(turnover_wide, aes(x = diff, y = pair_label, fill = outcome)) +
+  geom_vline(xintercept = 0, colour = "#888888", linetype = "dashed") +
+  geom_col(width = 0.55) +
+  geom_text(
+    aes(
+      label = outcome,
+      hjust = if_else(diff >= 0, -0.1, 1.1)
+    ),
+    size = 3.2,
+    colour = "#3B1325"
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Wave changed slightly more" = "#C2185B",
+      "Wave changed slightly less" = "#F48FB1",
+      "Same amount of change" = "#C49BB0"
+    ),
+    guide = "none"
+  ) +
+  scale_x_continuous(
+    limits = c(-2.2, 2.2),
+    breaks = c(-1, 0, 1)
+  ) +
+  labs(
+    title = "Difference in new top-10 pages (Wave minus normal)",
+    subtitle = "Positive values mean more new pages entered during the protest wave month",
+    x = "Difference in new pages",
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(panel.grid.minor = element_blank())
+```
+
+Even when thousands of people took to the streets, Wikipedia’s readers largely kept walking the same well-worn reference paths, suggesting that public curiosity has a lot of built-in momentum. Sometimes the rebellion is in the public square, and sometimes the digital commons simply holds the reference shelf steady until everyone gets home.
 
 ## Data
 
