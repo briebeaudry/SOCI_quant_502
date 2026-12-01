@@ -797,3 +797,191 @@ pair_change |> arrange(desc(pct_change)) |> slice_head(n = 3)
 pair_change |> arrange(desc(mix_shift)) |> slice_head(n = 3)
 ```
 
+```{r}
+dest_share |>
+  filter(month %in% ymd(c("2025-12-01", "2026-01-01"))) |>
+  pivot_wider(names_from = month, values_from = share, values_fill = 0) |>
+  mutate(change = `2026-01-01` - `2025-12-01`) |>
+  arrange(desc(abs(change))) |>
+  slice_head(n = 10)
+```
+
+```{r}
+odd_pages <- c("Blast_furnace", "Evaporative_cooler", "Radiative_cooling", "Heat", "Renewable_energy")
+
+all_clicks |>
+  filter(curr %in% odd_pages) |>
+  select(month, prev, curr, type, n) |>
+  arrange(curr, month) |>
+  print(n = Inf)
+```
+
+```{r}
+jan  <- link_clicks |> filter(month == ymd("2026-01-01")) |> select(curr, jan = n)
+nbrs <- link_clicks |>
+  filter(month %in% ymd(c("2025-12-01", "2026-02-01"))) |>
+  group_by(curr) |>
+  summarise(neighbour_avg = sum(n) / 2)   # missing months count as 0
+
+jan |>
+  left_join(nbrs, by = "curr") |>
+  mutate(neighbour_avg = replace_na(neighbour_avg, 0),
+         ratio = jan / pmax(neighbour_avg, 10)) |>
+  arrange(desc(ratio)) |>
+  slice_head(n = 15)
+```
+
+
+```{r}
+# every destination that jumped at least 10x over its neighbouring months
+flagged <- jan |>
+  left_join(nbrs, by = "curr") |>
+  mutate(neighbour_avg = replace_na(neighbour_avg, 0),
+         ratio = jan / pmax(neighbour_avg, 10)) |>
+  filter(ratio >= 10)
+
+nrow(flagged)            # how many pages are affected
+sum(flagged$jan)         # how many January clicks they account for
+flagged |> arrange(desc(jan)) |> print(n = Inf)
+
+# the pair's % change with those pages removed from both months
+link_clicks |>
+  filter(month %in% ymd(c("2025-12-01", "2026-01-01")), !curr %in% flagged$curr) |>
+  group_by(month) |>
+  summarise(total = sum(n)) |>
+  mutate(pct_change = (total / lag(total) - 1) * 100)
+```
+```{r}
+# 1. start from the original link clicks, then remove the flagged pages
+#    from the two affected months only
+link_clicks <- all_clicks |>
+  filter(type == "link") |>
+  filter(!(month %in% ymd(c("2025-12-01", "2026-01-01")) & curr %in% flagged$curr))
+
+# 2. rebuild the tables that depend on it
+month_totals <- link_clicks |> group_by(month) |> summarise(total = sum(n))
+
+dest_share <- link_clicks |>
+  group_by(month) |>
+  mutate(share = n / sum(n)) |>
+  ungroup() |>
+  select(month, curr, share)
+
+# 3. rebuild the pairs and their changes
+pairs <- bind_rows(
+  wave_pairs |> mutate(pair_no = row_number(), group = "Wave"),
+  bind_rows(matches) |> mutate(group = "Non-wave")
+) |>
+  select(pair_no, group, before_month, after_month)
+
+pair_change <- pairs |>
+  left_join(month_totals, by = c("before_month" = "month")) |>
+  rename(before_total = total) |>
+  left_join(month_totals, by = c("after_month" = "month")) |>
+  rename(after_total = total) |>
+  mutate(
+    pct_change = (after_total - before_total) / before_total * 100,
+    mix_shift  = map2_dbl(before_month, after_month, mix_shift),
+    overlap    = map2_int(before_month, after_month, top10_overlap)
+  )
+
+# 4. group summaries
+pair_change |>
+  group_by(group) |>
+  summarise(mean_change = mean(pct_change), median_change = median(pct_change),
+            mean_shift = mean(mix_shift), mean_overlap = mean(overlap))
+
+# 5. each wave pair vs its own matched non-wave pair
+pair_diff <- pair_change |>
+  select(pair_no, group, pct_change) |>
+  pivot_wider(names_from = group, values_from = pct_change) |>
+  mutate(wave_minus_nonwave = Wave - `Non-wave`)
+
+pair_diff
+sum(pair_diff$wave_minus_nonwave > 0)   # how many of the 10 matched sets favour the wave pair
+median(pair_diff$wave_minus_nonwave)
+```
+```{r}
+
+# how many of the 10 matched sets favour the wave pair, and is that more than chance?
+n_sets <- nrow(pair_diff)
+n_wins <- sum(pair_diff$wave_minus_nonwave > 0)
+binom.test(n_wins, n_sets)                      # sign test
+wilcox.test(pair_diff$wave_minus_nonwave)       # also uses the size of the differences
+
+# one dot per matched set, labelled by the wave month
+diff_plot_data <- pair_diff |>
+  left_join(
+    wave_pairs |> mutate(pair_no = row_number()) |> select(pair_no, after_month),
+    by = "pair_no"
+  ) |>
+  mutate(label = fct_reorder(format(after_month, "%b %Y"), wave_minus_nonwave))
+
+ggplot(diff_plot_data, aes(x = wave_minus_nonwave, y = label,
+                           colour = wave_minus_nonwave > 0)) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  geom_point(size = 3) +
+  scale_colour_manual(values = c("grey50", "#E0218A"), guide = "none") +
+  labs(x = "Wave pair % change minus matched non-wave pair % change",
+       y = "Wave month",
+       title = "Did each wave pair beat its matched non-wave pair?",
+       subtitle = "Pink = wave pair rose more; grey = it rose less") +
+  theme_minimal()
+```
+```{r}
+pair_results <- function(clicks, drop_pairs = NULL) {
+  totals <- clicks |> group_by(month) |> summarise(total = sum(n))
+
+  pairs |>
+    left_join(totals, by = c("before_month" = "month")) |>
+    rename(before_total = total) |>
+    left_join(totals, by = c("after_month" = "month")) |>
+    rename(after_total = total) |>
+    mutate(pct_change = (after_total - before_total) / before_total * 100) |>
+    filter(!pair_no %in% drop_pairs) |>          # dropping a pair drops both its wave and non-wave halves
+    select(pair_no, group, pct_change) |>
+    pivot_wider(names_from = group, values_from = pct_change) |>
+    mutate(diff = Wave - `Non-wave`) |>
+    summarise(sets = n(), wave_wins = sum(diff > 0), median_diff = median(diff),
+              mean_wave = mean(Wave), mean_nonwave = mean(`Non-wave`))
+}
+
+link_clicks_raw <- all_clicks |> filter(type == "link")   # the uncleaned version
+
+bind_rows(
+  cleaned          = pair_results(link_clicks),
+  uncleaned        = pair_results(link_clicks_raw),
+  cleaned_drop_6   = pair_results(link_clicks, drop_pairs = 6),
+  cleaned_drop_9   = pair_results(link_clicks, drop_pairs = 9),
+  cleaned_drop_6_9 = pair_results(link_clicks, drop_pairs = c(6, 9)),
+  .id = "version"
+)
+pair_results <- function(clicks, drop_pairs = NULL) {
+  totals <- clicks |> group_by(month) |> summarise(total = sum(n))
+
+  pairs |>
+    left_join(totals, by = c("before_month" = "month")) |>
+    rename(before_total = total) |>
+    left_join(totals, by = c("after_month" = "month")) |>
+    rename(after_total = total) |>
+    mutate(pct_change = (after_total - before_total) / before_total * 100) |>
+    filter(!pair_no %in% drop_pairs) |>          # dropping a pair drops both its wave and non-wave halves
+    select(pair_no, group, pct_change) |>
+    pivot_wider(names_from = group, values_from = pct_change) |>
+    mutate(diff = Wave - `Non-wave`) |>
+    summarise(sets = n(), wave_wins = sum(diff > 0), median_diff = median(diff),
+              mean_wave = mean(Wave), mean_nonwave = mean(`Non-wave`))
+}
+
+link_clicks_raw <- all_clicks |> filter(type == "link")   # the uncleaned version
+
+bind_rows(
+  cleaned          = pair_results(link_clicks),
+  uncleaned        = pair_results(link_clicks_raw),
+  cleaned_drop_6   = pair_results(link_clicks, drop_pairs = 6),
+  cleaned_drop_9   = pair_results(link_clicks, drop_pairs = 9),
+  cleaned_drop_6_9 = pair_results(link_clicks, drop_pairs = c(6, 9)),
+  .id = "version"
+)
+```
+

@@ -1468,6 +1468,409 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 # ℹ 2 more variables: mix_shift &lt;dbl&gt;, overlap &lt;int&gt;</code></pre>
 </div>
 </div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb108"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb108-1"><a href="#cb108-1" aria-hidden="true" tabindex="-1"></a>dest_share <span class="sc">|&gt;</span></span>
+<span id="cb108-2"><a href="#cb108-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(month <span class="sc">%in%</span> <span class="fu">ymd</span>(<span class="fu">c</span>(<span class="st">"2025-12-01"</span>, <span class="st">"2026-01-01"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb108-3"><a href="#cb108-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> month, <span class="at">values_from =</span> share, <span class="at">values_fill =</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb108-4"><a href="#cb108-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">change =</span> <span class="st">`</span><span class="at">2026-01-01</span><span class="st">`</span> <span class="sc">-</span> <span class="st">`</span><span class="at">2025-12-01</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
+<span id="cb108-5"><a href="#cb108-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(<span class="fu">abs</span>(change))) <span class="sc">|&gt;</span></span>
+<span id="cb108-6"><a href="#cb108-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 10 × 4
+   curr                                       `2025-12-01` `2026-01-01` change
+   &lt;chr&gt;                                             &lt;dbl&gt;        &lt;dbl&gt;  &lt;dbl&gt;
+ 1 Earth's_energy_budget                           0.00168       0.0287 0.0271
+ 2 Energy_conservation                             0.00151       0.0283 0.0267
+ 3 Climate_change_vulnerability                    0.00528       0.0202 0.0149
+ 4 Radiative_cooling                               0             0.0137 0.0137
+ 5 Heat                                            0             0.0136 0.0136
+ 6 Evaporative_cooler                              0             0.0135 0.0135
+ 7 Temperature_record_of_the_last_2,000_years      0.00319       0.0166 0.0135
+ 8 Blast_furnace                                   0             0.0134 0.0134
+ 9 Last_Interglacial                               0.00210       0.0152 0.0131
+10 Renewable_energy                                0             0.0130 0.0130</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb110"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb110-1"><a href="#cb110-1" aria-hidden="true" tabindex="-1"></a>odd_pages <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Blast_furnace"</span>, <span class="st">"Evaporative_cooler"</span>, <span class="st">"Radiative_cooling"</span>, <span class="st">"Heat"</span>, <span class="st">"Renewable_energy"</span>)</span>
+<span id="cb110-2"><a href="#cb110-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb110-3"><a href="#cb110-3" aria-hidden="true" tabindex="-1"></a>all_clicks <span class="sc">|&gt;</span></span>
+<span id="cb110-4"><a href="#cb110-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(curr <span class="sc">%in%</span> odd_pages) <span class="sc">|&gt;</span></span>
+<span id="cb110-5"><a href="#cb110-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(month, prev, curr, type, n) <span class="sc">|&gt;</span></span>
+<span id="cb110-6"><a href="#cb110-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(curr, month) <span class="sc">|&gt;</span></span>
+<span id="cb110-7"><a href="#cb110-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="cn">Inf</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 68 × 5
+   month      prev           curr               type      n
+   &lt;date&gt;     &lt;chr&gt;          &lt;chr&gt;              &lt;chr&gt; &lt;dbl&gt;
+ 1 2026-01-01 Climate_change Blast_furnace      link    283
+ 2 2023-12-01 Climate_change Evaporative_cooler link     11
+ 3 2026-01-01 Climate_change Evaporative_cooler link    285
+ 4 2023-01-01 Climate_change Heat               link     11
+ 5 2026-01-01 Climate_change Heat               link    286
+ 6 2018-08-01 Global_warming Radiative_cooling  link     17
+ 7 2018-09-01 Global_warming Radiative_cooling  link     18
+ 8 2018-12-01 Global_warming Radiative_cooling  link     22
+ 9 2019-01-01 Global_warming Radiative_cooling  link     33
+10 2019-02-01 Global_warming Radiative_cooling  link     30
+11 2019-03-01 Global_warming Radiative_cooling  link     32
+12 2019-08-01 Global_warming Radiative_cooling  link     50
+13 2019-09-01 Global_warming Radiative_cooling  link     52
+14 2019-11-01 Global_warming Radiative_cooling  link     48
+15 2019-12-01 Global_warming Radiative_cooling  link     17
+16 2020-02-01 Global_warming Radiative_cooling  link     31
+17 2020-03-01 Global_warming Radiative_cooling  link     24
+18 2020-11-01 Climate_change Radiative_cooling  link     22
+19 2020-12-01 Climate_change Radiative_cooling  link     17
+20 2021-02-01 Climate_change Radiative_cooling  link     26
+21 2022-02-01 Climate_change Radiative_cooling  link     14
+22 2022-03-01 Climate_change Radiative_cooling  link     25
+23 2022-12-01 Climate_change Radiative_cooling  link     12
+24 2023-01-01 Climate_change Radiative_cooling  link     14
+25 2023-03-01 Climate_change Radiative_cooling  link     13
+26 2023-12-01 Climate_change Radiative_cooling  link     16
+27 2024-01-01 Climate_change Radiative_cooling  link     13
+28 2024-02-01 Climate_change Radiative_cooling  link     11
+29 2024-03-01 Climate_change Radiative_cooling  link     14
+30 2024-10-01 Climate_change Radiative_cooling  link     17
+31 2025-01-01 Climate_change Radiative_cooling  link     16
+32 2026-01-01 Climate_change Radiative_cooling  link    290
+33 2026-02-01 Climate_change Radiative_cooling  link     11
+34 2026-03-01 Climate_change Radiative_cooling  link     13
+35 2017-12-01 Global_warming Renewable_energy   link     11
+36 2018-01-01 Global_warming Renewable_energy   link     24
+37 2018-08-01 Global_warming Renewable_energy   link     15
+38 2018-09-01 Global_warming Renewable_energy   link     28
+39 2018-12-01 Global_warming Renewable_energy   link     20
+40 2019-01-01 Global_warming Renewable_energy   link     25
+41 2019-02-01 Global_warming Renewable_energy   link     20
+42 2019-03-01 Global_warming Renewable_energy   link     31
+43 2019-08-01 Global_warming Renewable_energy   link     15
+44 2019-09-01 Global_warming Renewable_energy   link     18
+45 2019-11-01 Global_warming Renewable_energy   link     28
+46 2019-12-01 Global_warming Renewable_energy   link     40
+47 2020-02-01 Global_warming Renewable_energy   link     21
+48 2020-03-01 Global_warming Renewable_energy   link     30
+49 2020-11-01 Climate_change Renewable_energy   link     20
+50 2020-12-01 Climate_change Renewable_energy   link     23
+51 2021-02-01 Climate_change Renewable_energy   link     48
+52 2021-03-01 Climate_change Renewable_energy   link     33
+53 2022-02-01 Climate_change Renewable_energy   link     11
+54 2022-03-01 Climate_change Renewable_energy   link     14
+55 2022-12-01 Climate_change Renewable_energy   link     20
+56 2023-01-01 Climate_change Renewable_energy   link     12
+57 2023-03-01 Climate_change Renewable_energy   link     18
+58 2023-12-01 Climate_change Renewable_energy   link     99
+59 2024-01-01 Climate_change Renewable_energy   link     68
+60 2024-02-01 Climate_change Renewable_energy   link     55
+61 2024-03-01 Climate_change Renewable_energy   link     43
+62 2024-12-01 Climate_change Renewable_energy   link     15
+63 2025-01-01 Climate_change Renewable_energy   link     12
+64 2025-02-01 Climate_change Renewable_energy   link     11
+65 2025-10-01 Climate_change Renewable_energy   link     11
+66 2026-01-01 Climate_change Renewable_energy   link    275
+67 2026-02-01 Climate_change Renewable_energy   link     11
+68 2026-03-01 Climate_change Renewable_energy   link     12</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb112"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a>jan  <span class="ot">&lt;-</span> link_clicks <span class="sc">|&gt;</span> <span class="fu">filter</span>(month <span class="sc">==</span> <span class="fu">ymd</span>(<span class="st">"2026-01-01"</span>)) <span class="sc">|&gt;</span> <span class="fu">select</span>(curr, <span class="at">jan =</span> n)</span>
+<span id="cb112-2"><a href="#cb112-2" aria-hidden="true" tabindex="-1"></a>nbrs <span class="ot">&lt;-</span> link_clicks <span class="sc">|&gt;</span></span>
+<span id="cb112-3"><a href="#cb112-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(month <span class="sc">%in%</span> <span class="fu">ymd</span>(<span class="fu">c</span>(<span class="st">"2025-12-01"</span>, <span class="st">"2026-02-01"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb112-4"><a href="#cb112-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(curr) <span class="sc">|&gt;</span></span>
+<span id="cb112-5"><a href="#cb112-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">neighbour_avg =</span> <span class="fu">sum</span>(n) <span class="sc">/</span> <span class="dv">2</span>)   <span class="co"># missing months count as 0</span></span>
+<span id="cb112-6"><a href="#cb112-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb112-7"><a href="#cb112-7" aria-hidden="true" tabindex="-1"></a>jan <span class="sc">|&gt;</span></span>
+<span id="cb112-8"><a href="#cb112-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(nbrs, <span class="at">by =</span> <span class="st">"curr"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb112-9"><a href="#cb112-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">neighbour_avg =</span> <span class="fu">replace_na</span>(neighbour_avg, <span class="dv">0</span>),</span>
+<span id="cb112-10"><a href="#cb112-10" aria-hidden="true" tabindex="-1"></a>         <span class="at">ratio =</span> jan <span class="sc">/</span> <span class="fu">pmax</span>(neighbour_avg, <span class="dv">10</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb112-11"><a href="#cb112-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(ratio)) <span class="sc">|&gt;</span></span>
+<span id="cb112-12"><a href="#cb112-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">15</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 15 × 4
+   curr                                                  jan neighbour_avg ratio
+   &lt;chr&gt;                                               &lt;dbl&gt;         &lt;dbl&gt; &lt;dbl&gt;
+ 1 Energy_conservation                                   596          17    35.1
+ 2 Earth's_energy_budget                                 606          18    33.7
+ 3 Radiative_cooling                                     290           5.5  29  
+ 4 Heat                                                  286           0    28.6
+ 5 Evaporative_cooler                                    285           0    28.5
+ 6 Blast_furnace                                         283           0    28.3
+ 7 Renewable_energy                                      275           5.5  27.5
+ 8 Biomineralization                                     274           0    27.4
+ 9 Efficient_energy_use                                  274           0    27.4
+10 Life-cycle_greenhouse_gas_emissions_of_energy_sour…   274           0    27.4
+11 Bioenergy_with_carbon_capture_and_storage             272           0    27.2
+12 Bioenergy                                             269           0    26.9
+13 Variable_renewable_energy                             269           0    26.9
+14 Geothermal_energy                                     268           0    26.8
+15 World_energy_supply_and_consumption                   267           0    26.7</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb114"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb114-1"><a href="#cb114-1" aria-hidden="true" tabindex="-1"></a><span class="co"># every destination that jumped at least 10x over its neighbouring months</span></span>
+<span id="cb114-2"><a href="#cb114-2" aria-hidden="true" tabindex="-1"></a>flagged <span class="ot">&lt;-</span> jan <span class="sc">|&gt;</span></span>
+<span id="cb114-3"><a href="#cb114-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(nbrs, <span class="at">by =</span> <span class="st">"curr"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb114-4"><a href="#cb114-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">neighbour_avg =</span> <span class="fu">replace_na</span>(neighbour_avg, <span class="dv">0</span>),</span>
+<span id="cb114-5"><a href="#cb114-5" aria-hidden="true" tabindex="-1"></a>         <span class="at">ratio =</span> jan <span class="sc">/</span> <span class="fu">pmax</span>(neighbour_avg, <span class="dv">10</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb114-6"><a href="#cb114-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(ratio <span class="sc">&gt;=</span> <span class="dv">10</span>)</span>
+<span id="cb114-7"><a href="#cb114-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb114-8"><a href="#cb114-8" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(flagged)            <span class="co"># how many pages are affected</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 22</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb116"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb116-1"><a href="#cb116-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(flagged<span class="sc">$</span>jan)         <span class="co"># how many January clicks they account for</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 6612</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb118"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb118-1"><a href="#cb118-1" aria-hidden="true" tabindex="-1"></a>flagged <span class="sc">|&gt;</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(jan)) <span class="sc">|&gt;</span> <span class="fu">print</span>(<span class="at">n =</span> <span class="cn">Inf</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 22 × 4
+   curr                                                  jan neighbour_avg ratio
+   &lt;chr&gt;                                               &lt;dbl&gt;         &lt;dbl&gt; &lt;dbl&gt;
+ 1 Earth's_energy_budget                                 606          18    33.7
+ 2 Energy_conservation                                   596          17    35.1
+ 3 Last_Interglacial                                     320          23.5  13.6
+ 4 Radiative_cooling                                     290           5.5  29  
+ 5 Sustainable_energy                                    289          17    17  
+ 6 Heat                                                  286           0    28.6
+ 7 Evaporative_cooler                                    285           0    28.5
+ 8 Blast_furnace                                         283           0    28.3
+ 9 Renewable_energy                                      275           5.5  27.5
+10 Biomineralization                                     274           0    27.4
+11 Efficient_energy_use                                  274           0    27.4
+12 Life-cycle_greenhouse_gas_emissions_of_energy_sour…   274           0    27.4
+13 Bioenergy_with_carbon_capture_and_storage             272           0    27.2
+14 Bioenergy                                             269           0    26.9
+15 Variable_renewable_energy                             269           0    26.9
+16 Geothermal_energy                                     268           0    26.8
+17 World_energy_supply_and_consumption                   267           0    26.7
+18 Energy_security                                       265           0    26.5
+19 Synergy                                               260           0    26  
+20 Energy_transition                                     257           0    25.7
+21 Peer_review                                           247           0    24.7
+22 Center_for_Climate_and_Energy_Solutions               186           0    18.6</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb120"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb120-1"><a href="#cb120-1" aria-hidden="true" tabindex="-1"></a><span class="co"># the pair's % change with those pages removed from both months</span></span>
+<span id="cb120-2"><a href="#cb120-2" aria-hidden="true" tabindex="-1"></a>link_clicks <span class="sc">|&gt;</span></span>
+<span id="cb120-3"><a href="#cb120-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(month <span class="sc">%in%</span> <span class="fu">ymd</span>(<span class="fu">c</span>(<span class="st">"2025-12-01"</span>, <span class="st">"2026-01-01"</span>)), <span class="sc">!</span>curr <span class="sc">%in%</span> flagged<span class="sc">$</span>curr) <span class="sc">|&gt;</span></span>
+<span id="cb120-4"><a href="#cb120-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(month) <span class="sc">|&gt;</span></span>
+<span id="cb120-5"><a href="#cb120-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">total =</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
+<span id="cb120-6"><a href="#cb120-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">pct_change =</span> (total <span class="sc">/</span> <span class="fu">lag</span>(total) <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">*</span> <span class="dv">100</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 3
+  month      total pct_change
+  &lt;date&gt;     &lt;dbl&gt;      &lt;dbl&gt;
+1 2025-12-01 11842       NA  
+2 2026-01-01 14483       22.3</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb122"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb122-1"><a href="#cb122-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. start from the original link clicks, then remove the flagged pages</span></span>
+<span id="cb122-2"><a href="#cb122-2" aria-hidden="true" tabindex="-1"></a><span class="co">#    from the two affected months only</span></span>
+<span id="cb122-3"><a href="#cb122-3" aria-hidden="true" tabindex="-1"></a>link_clicks <span class="ot">&lt;-</span> all_clicks <span class="sc">|&gt;</span></span>
+<span id="cb122-4"><a href="#cb122-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(type <span class="sc">==</span> <span class="st">"link"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb122-5"><a href="#cb122-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>(month <span class="sc">%in%</span> <span class="fu">ymd</span>(<span class="fu">c</span>(<span class="st">"2025-12-01"</span>, <span class="st">"2026-01-01"</span>)) <span class="sc">&amp;</span> curr <span class="sc">%in%</span> flagged<span class="sc">$</span>curr))</span>
+<span id="cb122-6"><a href="#cb122-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb122-7"><a href="#cb122-7" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. rebuild the tables that depend on it</span></span>
+<span id="cb122-8"><a href="#cb122-8" aria-hidden="true" tabindex="-1"></a>month_totals <span class="ot">&lt;-</span> link_clicks <span class="sc">|&gt;</span> <span class="fu">group_by</span>(month) <span class="sc">|&gt;</span> <span class="fu">summarise</span>(<span class="at">total =</span> <span class="fu">sum</span>(n))</span>
+<span id="cb122-9"><a href="#cb122-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb122-10"><a href="#cb122-10" aria-hidden="true" tabindex="-1"></a>dest_share <span class="ot">&lt;-</span> link_clicks <span class="sc">|&gt;</span></span>
+<span id="cb122-11"><a href="#cb122-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(month) <span class="sc">|&gt;</span></span>
+<span id="cb122-12"><a href="#cb122-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
+<span id="cb122-13"><a href="#cb122-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb122-14"><a href="#cb122-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(month, curr, share)</span>
+<span id="cb122-15"><a href="#cb122-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb122-16"><a href="#cb122-16" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. rebuild the pairs and their changes</span></span>
+<span id="cb122-17"><a href="#cb122-17" aria-hidden="true" tabindex="-1"></a>pairs <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb122-18"><a href="#cb122-18" aria-hidden="true" tabindex="-1"></a>  wave_pairs <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">pair_no =</span> <span class="fu">row_number</span>(), <span class="at">group =</span> <span class="st">"Wave"</span>),</span>
+<span id="cb122-19"><a href="#cb122-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">bind_rows</span>(matches) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">group =</span> <span class="st">"Non-wave"</span>)</span>
+<span id="cb122-20"><a href="#cb122-20" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb122-21"><a href="#cb122-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(pair_no, group, before_month, after_month)</span>
+<span id="cb122-22"><a href="#cb122-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb122-23"><a href="#cb122-23" aria-hidden="true" tabindex="-1"></a>pair_change <span class="ot">&lt;-</span> pairs <span class="sc">|&gt;</span></span>
+<span id="cb122-24"><a href="#cb122-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(month_totals, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"before_month"</span> <span class="ot">=</span> <span class="st">"month"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb122-25"><a href="#cb122-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">before_total =</span> total) <span class="sc">|&gt;</span></span>
+<span id="cb122-26"><a href="#cb122-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(month_totals, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"after_month"</span> <span class="ot">=</span> <span class="st">"month"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb122-27"><a href="#cb122-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">after_total =</span> total) <span class="sc">|&gt;</span></span>
+<span id="cb122-28"><a href="#cb122-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb122-29"><a href="#cb122-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">pct_change =</span> (after_total <span class="sc">-</span> before_total) <span class="sc">/</span> before_total <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb122-30"><a href="#cb122-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">mix_shift  =</span> <span class="fu">map2_dbl</span>(before_month, after_month, mix_shift),</span>
+<span id="cb122-31"><a href="#cb122-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">overlap    =</span> <span class="fu">map2_int</span>(before_month, after_month, top10_overlap)</span>
+<span id="cb122-32"><a href="#cb122-32" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb122-33"><a href="#cb122-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb122-34"><a href="#cb122-34" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. group summaries</span></span>
+<span id="cb122-35"><a href="#cb122-35" aria-hidden="true" tabindex="-1"></a>pair_change <span class="sc">|&gt;</span></span>
+<span id="cb122-36"><a href="#cb122-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(group) <span class="sc">|&gt;</span></span>
+<span id="cb122-37"><a href="#cb122-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">mean_change =</span> <span class="fu">mean</span>(pct_change), <span class="at">median_change =</span> <span class="fu">median</span>(pct_change),</span>
+<span id="cb122-38"><a href="#cb122-38" aria-hidden="true" tabindex="-1"></a>            <span class="at">mean_shift =</span> <span class="fu">mean</span>(mix_shift), <span class="at">mean_overlap =</span> <span class="fu">mean</span>(overlap))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 5
+  group    mean_change median_change mean_shift mean_overlap
+  &lt;chr&gt;          &lt;dbl&gt;         &lt;dbl&gt;      &lt;dbl&gt;        &lt;dbl&gt;
+1 Non-wave        1.08         -3.51      0.116          8.9
+2 Wave           13.1          16.0       0.109          8.8</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb124"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb124-1"><a href="#cb124-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 5. each wave pair vs its own matched non-wave pair</span></span>
+<span id="cb124-2"><a href="#cb124-2" aria-hidden="true" tabindex="-1"></a>pair_diff <span class="ot">&lt;-</span> pair_change <span class="sc">|&gt;</span></span>
+<span id="cb124-3"><a href="#cb124-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(pair_no, group, pct_change) <span class="sc">|&gt;</span></span>
+<span id="cb124-4"><a href="#cb124-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> group, <span class="at">values_from =</span> pct_change) <span class="sc">|&gt;</span></span>
+<span id="cb124-5"><a href="#cb124-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">wave_minus_nonwave =</span> Wave <span class="sc">-</span> <span class="st">`</span><span class="at">Non-wave</span><span class="st">`</span>)</span>
+<span id="cb124-6"><a href="#cb124-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb124-7"><a href="#cb124-7" aria-hidden="true" tabindex="-1"></a>pair_diff</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 10 × 4
+   pair_no   Wave `Non-wave` wave_minus_nonwave
+     &lt;int&gt;  &lt;dbl&gt;      &lt;dbl&gt;              &lt;dbl&gt;
+ 1       1  38.9      35.0                 3.85
+ 2       2  28.7      -6.90               35.6 
+ 3       3 -21.1     -17.7                -3.40
+ 4       4  -3.32     27.7               -31.0 
+ 5       5  18.7       0.791              17.9 
+ 6       6  -7.65    -32.6                25.0 
+ 7       7  33.7      -8.47               42.2 
+ 8       8  13.4      20.7                -7.30
+ 9       9  22.3      -0.121              22.4 
+10      10   7.25     -7.52               14.8 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb126"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb126-1"><a href="#cb126-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(pair_diff<span class="sc">$</span>wave_minus_nonwave <span class="sc">&gt;</span> <span class="dv">0</span>)   <span class="co"># how many of the 10 matched sets favour the wave pair</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 7</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb128"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb128-1"><a href="#cb128-1" aria-hidden="true" tabindex="-1"></a><span class="fu">median</span>(pair_diff<span class="sc">$</span>wave_minus_nonwave)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 16.34855</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb130"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb130-1"><a href="#cb130-1" aria-hidden="true" tabindex="-1"></a><span class="co"># how many of the 10 matched sets favour the wave pair, and is that more than chance?</span></span>
+<span id="cb130-2"><a href="#cb130-2" aria-hidden="true" tabindex="-1"></a>n_sets <span class="ot">&lt;-</span> <span class="fu">nrow</span>(pair_diff)</span>
+<span id="cb130-3"><a href="#cb130-3" aria-hidden="true" tabindex="-1"></a>n_wins <span class="ot">&lt;-</span> <span class="fu">sum</span>(pair_diff<span class="sc">$</span>wave_minus_nonwave <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb130-4"><a href="#cb130-4" aria-hidden="true" tabindex="-1"></a><span class="fu">binom.test</span>(n_wins, n_sets)                      <span class="co"># sign test</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Exact binomial test
+
+data:  n_wins and n_sets
+number of successes = 7, number of trials = 10, p-value = 0.3438
+alternative hypothesis: true probability of success is not equal to 0.5
+95 percent confidence interval:
+ 0.3475471 0.9332605
+sample estimates:
+probability of success 
+                   0.7 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb132"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb132-1"><a href="#cb132-1" aria-hidden="true" tabindex="-1"></a><span class="fu">wilcox.test</span>(pair_diff<span class="sc">$</span>wave_minus_nonwave)       <span class="co"># also uses the size of the differences</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Wilcoxon signed rank exact test
+
+data:  pair_diff$wave_minus_nonwave
+V = 43, p-value = 0.1309
+alternative hypothesis: true location is not equal to 0</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb134"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb134-1"><a href="#cb134-1" aria-hidden="true" tabindex="-1"></a><span class="co"># one dot per matched set, labelled by the wave month</span></span>
+<span id="cb134-2"><a href="#cb134-2" aria-hidden="true" tabindex="-1"></a>diff_plot_data <span class="ot">&lt;-</span> pair_diff <span class="sc">|&gt;</span></span>
+<span id="cb134-3"><a href="#cb134-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(</span>
+<span id="cb134-4"><a href="#cb134-4" aria-hidden="true" tabindex="-1"></a>    wave_pairs <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">pair_no =</span> <span class="fu">row_number</span>()) <span class="sc">|&gt;</span> <span class="fu">select</span>(pair_no, after_month),</span>
+<span id="cb134-5"><a href="#cb134-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"pair_no"</span></span>
+<span id="cb134-6"><a href="#cb134-6" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb134-7"><a href="#cb134-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">label =</span> <span class="fu">fct_reorder</span>(<span class="fu">format</span>(after_month, <span class="st">"%b %Y"</span>), wave_minus_nonwave))</span>
+<span id="cb134-8"><a href="#cb134-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb134-9"><a href="#cb134-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(diff_plot_data, <span class="fu">aes</span>(<span class="at">x =</span> wave_minus_nonwave, <span class="at">y =</span> label,</span>
+<span id="cb134-10"><a href="#cb134-10" aria-hidden="true" tabindex="-1"></a>                           <span class="at">colour =</span> wave_minus_nonwave <span class="sc">&gt;</span> <span class="dv">0</span>)) <span class="sc">+</span></span>
+<span id="cb134-11"><a href="#cb134-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="dv">0</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb134-12"><a href="#cb134-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb134-13"><a href="#cb134-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey50"</span>, <span class="st">"#E0218A"</span>), <span class="at">guide =</span> <span class="st">"none"</span>) <span class="sc">+</span></span>
+<span id="cb134-14"><a href="#cb134-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Wave pair % change minus matched non-wave pair % change"</span>,</span>
+<span id="cb134-15"><a href="#cb134-15" aria-hidden="true" tabindex="-1"></a>       <span class="at">y =</span> <span class="st">"Wave month"</span>,</span>
+<span id="cb134-16"><a href="#cb134-16" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"Did each wave pair beat its matched non-wave pair?"</span>,</span>
+<span id="cb134-17"><a href="#cb134-17" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Pink = wave pair rose more; grey = it rose less"</span>) <span class="sc">+</span></span>
+<span id="cb134-18"><a href="#cb134-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Working_To_Draft_files/figure-html/unnamed-chunk-30-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb135"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb135-1"><a href="#cb135-1" aria-hidden="true" tabindex="-1"></a>pair_results <span class="ot">&lt;-</span> <span class="cf">function</span>(clicks, <span class="at">drop_pairs =</span> <span class="cn">NULL</span>) {</span>
+<span id="cb135-2"><a href="#cb135-2" aria-hidden="true" tabindex="-1"></a>  totals <span class="ot">&lt;-</span> clicks <span class="sc">|&gt;</span> <span class="fu">group_by</span>(month) <span class="sc">|&gt;</span> <span class="fu">summarise</span>(<span class="at">total =</span> <span class="fu">sum</span>(n))</span>
+<span id="cb135-3"><a href="#cb135-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb135-4"><a href="#cb135-4" aria-hidden="true" tabindex="-1"></a>  pairs <span class="sc">|&gt;</span></span>
+<span id="cb135-5"><a href="#cb135-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(totals, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"before_month"</span> <span class="ot">=</span> <span class="st">"month"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb135-6"><a href="#cb135-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rename</span>(<span class="at">before_total =</span> total) <span class="sc">|&gt;</span></span>
+<span id="cb135-7"><a href="#cb135-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(totals, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"after_month"</span> <span class="ot">=</span> <span class="st">"month"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb135-8"><a href="#cb135-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rename</span>(<span class="at">after_total =</span> total) <span class="sc">|&gt;</span></span>
+<span id="cb135-9"><a href="#cb135-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">pct_change =</span> (after_total <span class="sc">-</span> before_total) <span class="sc">/</span> before_total <span class="sc">*</span> <span class="dv">100</span>) <span class="sc">|&gt;</span></span>
+<span id="cb135-10"><a href="#cb135-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(<span class="sc">!</span>pair_no <span class="sc">%in%</span> drop_pairs) <span class="sc">|&gt;</span>          <span class="co"># dropping a pair drops both its wave and non-wave halves</span></span>
+<span id="cb135-11"><a href="#cb135-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(pair_no, group, pct_change) <span class="sc">|&gt;</span></span>
+<span id="cb135-12"><a href="#cb135-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> group, <span class="at">values_from =</span> pct_change) <span class="sc">|&gt;</span></span>
+<span id="cb135-13"><a href="#cb135-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">diff =</span> Wave <span class="sc">-</span> <span class="st">`</span><span class="at">Non-wave</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
+<span id="cb135-14"><a href="#cb135-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">sets =</span> <span class="fu">n</span>(), <span class="at">wave_wins =</span> <span class="fu">sum</span>(diff <span class="sc">&gt;</span> <span class="dv">0</span>), <span class="at">median_diff =</span> <span class="fu">median</span>(diff),</span>
+<span id="cb135-15"><a href="#cb135-15" aria-hidden="true" tabindex="-1"></a>              <span class="at">mean_wave =</span> <span class="fu">mean</span>(Wave), <span class="at">mean_nonwave =</span> <span class="fu">mean</span>(<span class="st">`</span><span class="at">Non-wave</span><span class="st">`</span>))</span>
+<span id="cb135-16"><a href="#cb135-16" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb135-17"><a href="#cb135-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb135-18"><a href="#cb135-18" aria-hidden="true" tabindex="-1"></a>link_clicks_raw <span class="ot">&lt;-</span> all_clicks <span class="sc">|&gt;</span> <span class="fu">filter</span>(type <span class="sc">==</span> <span class="st">"link"</span>)   <span class="co"># the uncleaned version</span></span>
+<span id="cb135-19"><a href="#cb135-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb135-20"><a href="#cb135-20" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(</span>
+<span id="cb135-21"><a href="#cb135-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">cleaned          =</span> <span class="fu">pair_results</span>(link_clicks),</span>
+<span id="cb135-22"><a href="#cb135-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">uncleaned        =</span> <span class="fu">pair_results</span>(link_clicks_raw),</span>
+<span id="cb135-23"><a href="#cb135-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">cleaned_drop_6   =</span> <span class="fu">pair_results</span>(link_clicks, <span class="at">drop_pairs =</span> <span class="dv">6</span>),</span>
+<span id="cb135-24"><a href="#cb135-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">cleaned_drop_9   =</span> <span class="fu">pair_results</span>(link_clicks, <span class="at">drop_pairs =</span> <span class="dv">9</span>),</span>
+<span id="cb135-25"><a href="#cb135-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">cleaned_drop_6_9 =</span> <span class="fu">pair_results</span>(link_clicks, <span class="at">drop_pairs =</span> <span class="fu">c</span>(<span class="dv">6</span>, <span class="dv">9</span>)),</span>
+<span id="cb135-26"><a href="#cb135-26" aria-hidden="true" tabindex="-1"></a>  <span class="at">.id =</span> <span class="st">"version"</span></span>
+<span id="cb135-27"><a href="#cb135-27" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 6
+  version           sets wave_wins median_diff mean_wave mean_nonwave
+  &lt;chr&gt;            &lt;int&gt;     &lt;int&gt;       &lt;dbl&gt;     &lt;dbl&gt;        &lt;dbl&gt;
+1 cleaned             10         7       16.3       13.1         1.08
+2 uncleaned           10         7       16.3       18.5         1.08
+3 cleaned_drop_6       9         6       14.8       15.4         4.83
+4 cleaned_drop_9       9         6       14.8       12.1         1.22
+5 cleaned_drop_6_9     8         5        9.31      14.5         5.45</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb137"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb137-1"><a href="#cb137-1" aria-hidden="true" tabindex="-1"></a>pair_results <span class="ot">&lt;-</span> <span class="cf">function</span>(clicks, <span class="at">drop_pairs =</span> <span class="cn">NULL</span>) {</span>
+<span id="cb137-2"><a href="#cb137-2" aria-hidden="true" tabindex="-1"></a>  totals <span class="ot">&lt;-</span> clicks <span class="sc">|&gt;</span> <span class="fu">group_by</span>(month) <span class="sc">|&gt;</span> <span class="fu">summarise</span>(<span class="at">total =</span> <span class="fu">sum</span>(n))</span>
+<span id="cb137-3"><a href="#cb137-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb137-4"><a href="#cb137-4" aria-hidden="true" tabindex="-1"></a>  pairs <span class="sc">|&gt;</span></span>
+<span id="cb137-5"><a href="#cb137-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(totals, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"before_month"</span> <span class="ot">=</span> <span class="st">"month"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb137-6"><a href="#cb137-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rename</span>(<span class="at">before_total =</span> total) <span class="sc">|&gt;</span></span>
+<span id="cb137-7"><a href="#cb137-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(totals, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"after_month"</span> <span class="ot">=</span> <span class="st">"month"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb137-8"><a href="#cb137-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rename</span>(<span class="at">after_total =</span> total) <span class="sc">|&gt;</span></span>
+<span id="cb137-9"><a href="#cb137-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">pct_change =</span> (after_total <span class="sc">-</span> before_total) <span class="sc">/</span> before_total <span class="sc">*</span> <span class="dv">100</span>) <span class="sc">|&gt;</span></span>
+<span id="cb137-10"><a href="#cb137-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(<span class="sc">!</span>pair_no <span class="sc">%in%</span> drop_pairs) <span class="sc">|&gt;</span>          <span class="co"># dropping a pair drops both its wave and non-wave halves</span></span>
+<span id="cb137-11"><a href="#cb137-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(pair_no, group, pct_change) <span class="sc">|&gt;</span></span>
+<span id="cb137-12"><a href="#cb137-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> group, <span class="at">values_from =</span> pct_change) <span class="sc">|&gt;</span></span>
+<span id="cb137-13"><a href="#cb137-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">diff =</span> Wave <span class="sc">-</span> <span class="st">`</span><span class="at">Non-wave</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
+<span id="cb137-14"><a href="#cb137-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">sets =</span> <span class="fu">n</span>(), <span class="at">wave_wins =</span> <span class="fu">sum</span>(diff <span class="sc">&gt;</span> <span class="dv">0</span>), <span class="at">median_diff =</span> <span class="fu">median</span>(diff),</span>
+<span id="cb137-15"><a href="#cb137-15" aria-hidden="true" tabindex="-1"></a>              <span class="at">mean_wave =</span> <span class="fu">mean</span>(Wave), <span class="at">mean_nonwave =</span> <span class="fu">mean</span>(<span class="st">`</span><span class="at">Non-wave</span><span class="st">`</span>))</span>
+<span id="cb137-16"><a href="#cb137-16" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb137-17"><a href="#cb137-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb137-18"><a href="#cb137-18" aria-hidden="true" tabindex="-1"></a>link_clicks_raw <span class="ot">&lt;-</span> all_clicks <span class="sc">|&gt;</span> <span class="fu">filter</span>(type <span class="sc">==</span> <span class="st">"link"</span>)   <span class="co"># the uncleaned version</span></span>
+<span id="cb137-19"><a href="#cb137-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb137-20"><a href="#cb137-20" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(</span>
+<span id="cb137-21"><a href="#cb137-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">cleaned          =</span> <span class="fu">pair_results</span>(link_clicks),</span>
+<span id="cb137-22"><a href="#cb137-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">uncleaned        =</span> <span class="fu">pair_results</span>(link_clicks_raw),</span>
+<span id="cb137-23"><a href="#cb137-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">cleaned_drop_6   =</span> <span class="fu">pair_results</span>(link_clicks, <span class="at">drop_pairs =</span> <span class="dv">6</span>),</span>
+<span id="cb137-24"><a href="#cb137-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">cleaned_drop_9   =</span> <span class="fu">pair_results</span>(link_clicks, <span class="at">drop_pairs =</span> <span class="dv">9</span>),</span>
+<span id="cb137-25"><a href="#cb137-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">cleaned_drop_6_9 =</span> <span class="fu">pair_results</span>(link_clicks, <span class="at">drop_pairs =</span> <span class="fu">c</span>(<span class="dv">6</span>, <span class="dv">9</span>)),</span>
+<span id="cb137-26"><a href="#cb137-26" aria-hidden="true" tabindex="-1"></a>  <span class="at">.id =</span> <span class="st">"version"</span></span>
+<span id="cb137-27"><a href="#cb137-27" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 6
+  version           sets wave_wins median_diff mean_wave mean_nonwave
+  &lt;chr&gt;            &lt;int&gt;     &lt;int&gt;       &lt;dbl&gt;     &lt;dbl&gt;        &lt;dbl&gt;
+1 cleaned             10         7       16.3       13.1         1.08
+2 uncleaned           10         7       16.3       18.5         1.08
+3 cleaned_drop_6       9         6       14.8       15.4         4.83
+4 cleaned_drop_9       9         6       14.8       12.1         1.22
+5 cleaned_drop_6_9     8         5        9.31      14.5         5.45</code></pre>
+</div>
+</div>
 </section>
 
 </main>

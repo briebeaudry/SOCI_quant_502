@@ -1,0 +1,16 @@
+---
+title: "DRAFT_Data_Story_Finale"
+format: html
+---
+
+## Intro
+
+Over the last few years, I have taken an interst into open source knowledge repositories, and find wikipedia to be one of the last few real and true strongholds of the people. I am interested in these manifestations of collective concisouness, and find myself relating the anti caplitalist rebellion of true open source knowledge to collective action which oft culminates in a protest movement. When met with the opportunity to spend itme exmaning quanitiaive data in a sociological context, I found myself wanting to explore the relaitonship between collective action manifesting in public spaces versus manifesting onlune. To this point, in tune with the environmebtal sociologiy focus on ym maters degree, I ask
+
+How do the Wikipedia pages people click on from the "Climate change" article change during months with major U.S. climate protests?
+
+## Data Sources
+
+- **Protests:** The [Crowd Counting Consortium (CCC)](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/6OPP7H) collects data on protest events in the United States. I will use monthly counts of climate and environmental protests, defining a **protest wave** as a month in the top 10% of counts.
+- **Wikipedia clicks:** The [Wikimedia Clickstream dataset](https://dumps.wikimedia.org/other/clickstream/) records clicks between Wikipedia pages each month. I will focus on links from the "Climate change" article to see which pages people visit next.
+
