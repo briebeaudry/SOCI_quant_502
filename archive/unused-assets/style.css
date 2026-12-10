@@ -1,0 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&display=swap');
+body {
+ font-family: 'Barlow', sans-serif;
+  font-weight: 400;
+  background-color: #fff8fc;
+  color: #292129;
+  font-size: 16px;
+}
+
+/* Title */
+.title {
+  font-family: 'Exo 2', sans-serif;
+  color: #ff00a8;
+  font-weight: 800;
+  font-size: 48px;
+  letter-spacing: -1px;
+}
+
+/* Section headers */
+h1, h2, h3, h4 {
+  font-family: 'Exo 2', sans-serif;
+  color: #ff00a8;
+  font-weight: 700;
+}
+
+h2 {
+  border-bottom: 2px solid #ff00a8;
+  padding-bottom: 6px;
+}
+
+/* Code blocks */
+pre {
+  background-color: #fff0f9;
+  border: 1px solid #ffb5e6;
+  border-radius: 10px;
+}
+
+/* Inline code */
+code {
+  color: #e0008e;
+  background-color: #ffe8f6;
+}
+
+/* Links */
+a {
+  color: #ff00a8;
+}
+
+/* Table headers */
+th {
+  background-color: #ff00a8;
+  color: white;
+}
+
+/* Blockquotes */
+blockquote {
+  border-left: 4px solid #ff00a8;
+  background-color: #fff0f9;
+}

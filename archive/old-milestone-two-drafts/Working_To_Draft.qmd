@@ -11,6 +11,7 @@ The CCC data comes in three time periods, so the first step was to combine them 
 
 ```{r}
 #| echo: false 
+(lubridate)
 library(tidyverse)
 library(lubridate)
 ```

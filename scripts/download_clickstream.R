@@ -2,17 +2,17 @@ library(tidyverse)
 
 # for transparency i did not write the majority of this script, I found it on stackoverflow and modified it for this project
 
-needed_months <- readRDS("data/processed/needed_months.rds")
-dir.create("data/raw/clickstream", recursive = TRUE, showWarnings = FALSE)
-dir.create("data/processed/clickstream", recursive = TRUE, showWarnings = FALSE)
+needed_months <- readRDS("../data/processed/needed_months.rds")
+dir.create("../data/raw/clickstream", recursive = TRUE, showWarnings = FALSE)
+dir.create("../data/processed/clickstream", recursive = TRUE, showWarnings = FALSE)
 options(timeout = 3600)
 
 get_clicks <- function(ym, file, url, source_page) {
-  out_path <- paste0("data/processed/clickstream/", ym, ".rds")
+  out_path <- paste0("../data/processed/clickstream/", ym, ".rds")
   if (file.exists(out_path)) return(invisible(NULL))
   
   t0 <- Sys.time()
-  raw_path <- file.path("data/raw/clickstream", file)
+  raw_path <- file.path("../data/raw/clickstream", file)
   download.file(url, destfile = raw_path, mode = "wb", quiet = TRUE)
   t1 <- Sys.time()
   

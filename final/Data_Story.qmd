@@ -1,6 +1,7 @@
 ---
-title: "DRAFT_Data_Story_Finale"
-format: html
+title: "Collective Consciousness in the Streets and in the Commons"
+format: pdf
+execute-dir: file
 ---
 
 ## Introduction: Collective Consciousness in the Streets and in the Commons
@@ -23,7 +24,6 @@ This data story follows the project in the order I built it, from protest in pub
 | **2. The streets** | When did climate protest surge? | I clean the protest records and identify protest waves. |
 | **3. The commons** | Where did readers go next? | I trace clicks from the climate article, including its historic rename. |
 | **4. The meeting point** | Did reading paths change during waves? | I compare wave months with matched non-wave months. |
-| **5. The limits** | What can we conclude? | I examine an unusual traffic spike, the decline in clicks and what remains unknown. |
 
 
 
@@ -55,7 +55,7 @@ library(tidyverse)
 ```{r}
 #| label: clean-protests
 #| message: false
-ccc_files <- list.files("data/raw/ccc", pattern = "\\.csv(\\.gz)?$",
+ccc_files <- list.files("../data/raw/ccc", pattern = "\\.csv(\\.gz)?$",
                         full.names = TRUE)
 
 # read as text, lower-case the names, and stack the three files
@@ -194,13 +194,13 @@ needed_months <- pairs |>
                   ym, "/", file)
   )
 
-dir.create("data/processed/clickstream", recursive = TRUE, showWarnings = FALSE)
-saveRDS(needed_months, "data/processed/needed_months.rds")
+dir.create("../data/processed/clickstream", recursive = TRUE, showWarnings = FALSE)
+saveRDS(needed_months, "../data/processed/needed_months.rds")
 
-saved <- file.path("data/processed/clickstream",
+saved <- file.path("../data/processed/clickstream",
                    paste0(needed_months$ym, ".rds"))
 # download only if a month is missing
-if (!all(file.exists(saved))) source("download_clickstream.R", local = new.env())
+if (!all(file.exists(saved))) source("../scripts/download_clickstream.R", local = new.env())
 
 all_clicks  <- saved |> map(readRDS) |> bind_rows()
 link_clicks <- all_clicks |> filter(type == "link")

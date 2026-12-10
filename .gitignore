@@ -1,12 +1,11 @@
-.Rproj.user
+# R and RStudio
+.Rproj.user/
 .Rhistory
 .RData
 .Ruserdata
 
+# macOS
 .DS_Store
-data/raw/clickstream/
 
+# Downloaded Wikimedia clickstream source files
 data/raw/clickstream/
-.Rproj.user/
-.Rhistory
-.RData
