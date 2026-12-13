@@ -16,7 +16,7 @@ To move from theory to empirical evidence, this data story documents how I assem
 
 ## Map
 
-This data story follows the project in the order I built it, from protest in public squares to reading in the digital commons, before bringing the two together. Drawing on nearly a decade of records, I document how I assembled, cleaned and compared them, and how each choice shapes what we can claim.
+This data story follows the project in the order I built it, from protest in public squares to reading in the digital commons, before bringing the two together.
 
 | Section | Guiding question | What happens there |
 |:--|:--|:--|
@@ -446,6 +446,10 @@ ggplot(turnover_wide, aes(x = diff, y = pair_label, fill = outcome)) +
 ```
 
 Even when thousands of people took to the streets, Wikipedia’s readers largely kept walking the same well-worn reference paths, suggesting that public curiosity has a lot of built-in momentum. Sometimes the rebellion is in the public square, and sometimes the digital commons simply holds the reference shelf steady until everyone gets home.
+
+Perhaps we cannot crystallize the collective consciousness in a digital archive, neat and ready for positivist analysis toward the domination demanded of human comprehension. I do not see data science as the manufacturing of a digital net that can "capture" the truth and turn it into something we can hold, nor do I see this project as simply null data toward a platonic ideal of wikipedia analysis. Piecing together the collective conciousness is a hubristic undertaking toward understanding the human condition that I oft contend with as I pursue socioloigcal research. Data is often wielded as the choice weapon of great men who believe they can overcome this condition if they remove themselves enough from reality; what this class has taught me is that to make choices with data empowers against this paradigm; we can use data to further complicate humanity, and that itself is a step against metaphysical rebellion. We cannot arrange numbers in a way that will save us from the hard work of interpretation. To know this is to live. To understand the power of data is to step toward living well. 
+
+To Laura, thank you for empowering me through data science!
 
 ## Data
 
