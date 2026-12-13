@@ -20,6 +20,6 @@ Raw CCC protest data are in `data/raw/ccc/`, downloaded from the CCC website htt
 The raw clickstream files (40 months of Wikimedia dumps) are not included.
 data/processed/clickstream/ has the filtered results.
 
-## Other
+## AI Statement
 
-requires ggfx (install.packages("ggfx")). I found out how to make my charts glow and think you will enjoy them too!
+This semester has taught me about the nuances of artificial intelligence. Admittedly, before this class, I have sort of trolley problemed my underderstanding of AI and through that an outright rejection would absolve me of having to understand this new technology. The AI chatbot Claude was used throughout this assignment to troubleshoot individual code chunks, primarily through pasting error messages into Claude for help debugging and for figuring out how to download, clean, then use the clickstream data without making other users of my data story have to download all of the click stream data. Claude was also used to aid reorganizing my file structure, helping to write code for my terminal to put my files into folders that made sense and to fix my pathways where needed (e.g. moving my data into the data folder then altering what file my code calls). 
