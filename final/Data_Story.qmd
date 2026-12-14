@@ -2,6 +2,8 @@
 title: "Collective Consciousness in the Streets and in the Commons"
 format: pdf
 execute-dir: file
+bibliography: [packages.bib, data.bib]
+nocite: '@*'
 ---
 
 ## Introduction: Collective Consciousness in the Streets and in the Commons
@@ -451,7 +453,16 @@ Perhaps we cannot crystallize the collective consciousness in a digital archive,
 
 To Laura, thank you for empowering me through data science!
 
-## Data
+## References
 
-- Crowd Counting Consortium. *Crowd Counting Consortium Data*. Harvard Dataverse. <https://doi.org/10.7910/DVN/6OPP7H>
-- Wikimedia Foundation. *Wikipedia Clickstream*. <https://dumps.wikimedia.org/other/clickstream/>
+```{r}
+#| label: package-citations
+#| include: false
+knitr::write_bib(
+  c("base", "tidyverse", "lubridate", "scales", "knitr", "rmarkdown"),
+  file = "packages.bib"
+)
+```
+
+::: {#refs}
+:::
