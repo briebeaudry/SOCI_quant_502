@@ -31,9 +31,15 @@ This data story follows the project in the order I built it, from protest in pub
 
 ## Where the Data Comes From (and What It Leaves Out)
 
-Any commons leaves traces, though never all of them. On the offline side, the **Crowd Counting Consortium (CCC)**,a joint project of Harvard Kennedy School and the University of Connecticut, tracks political demonstrations across the United States from news and public reports. It captures public crowd action in the U.S., not private feelings, non-U.S. protests, or events that never made it into public reporting.
+On the offline side, the **Crowd Counting Consortium (CCC)**,a joint project of Harvard Kennedy School and the University of Connecticut, tracks political demonstrations across the United States from news and public reports. It captures public crowd action in the U.S., not private feelings, non-U.S. protests, or events that never made it into public reporting.
 
 On the online side, **Wikimedia Clickstream** releases monthly tables of `(prev, curr)` page transitions on English Wikipedia when a link is clicked at least 10 times in a month. It shows where readers move from one page to another, not who they are, whether they marched last weekend, or why they clicked. 
+
+### My Decision Rule
+
+Before analyzing the real data, I used a simulation to set a rule for what would count as a meaningful change. I will look at the ten pages readers most often click to from the climate change (spoiler alert: and from the global warming) article, and count how many stay on that list from one month to the next. I define a **protest wave** as a month whose number of environment and climate protest events is at or above the 90th percentile of all study months, or roughly the busiest tenth. I compare the change from the previous month into a wave with the change between two non-wave months at the same time of year.
+
+If the typical wave comparison keeps at least two fewer pages than the typical non-wave comparison, I will treat this as a socially meaningful shift. This is my own sociological judgment rather than a test of statistical significance, and even a shift that met the rule would show association, not cause. Further research could set a stronger decision rule, for example by first measuring how much the top ten normally changes from month to month and using that baseline to decide what counts as a meaningful shift.
 
 ## Cleaning Protest Data and Defining Waves
 
@@ -45,8 +51,9 @@ library(tidyverse)
 library(lubridate)
 ```
 
+After downlaoding the CCC data, I use the "issues" column to filter for events that include the tags "environment" or "climate." An exploratory analysis of this filtered data revealed the presence of large, multi-issue protest, tagged with environment/climate but not limited to those two issues explicitly. I grappled with whether to more comprehensively filter my data, but decided that that multi-facted nature of megaprotests is reflective of seeing climate change/environmental harms as a symptom of broader institutional issues. Climate change is not separate from the social issues that cause unevenly distributed environmental harms, a nuance that I wish to include in my data story through my wide net of protest.
 
-This filter casts a wide net, including multi-issue megaprotests. I chose to keep them because climate change is not separate from the institutions that enabled unevenly distributed environmental harms. Including that complexity may aid the analysis, although climate may have been a minor theme at some events. Untagged events (2.4% of all records) appear in every year, more often in 2017 and 2018. I drop them because they are a small share of the data, recognizing that this may affect earlier years more.
+Further exploratory analysis revealed that untagged events (2.4% of all records) appear in every year, more often in 2017 and 2018, but with a relatively even distribution across my data frame. I decide to drop untagged events because of this even distribution and because of the relatively small number of untagged protests. 
 
 ```{r}
 #| label: setup
@@ -77,7 +84,7 @@ climate <- ccc_raw |>
          month = floor_date(date, "month"))
 ```
 
-To identify waves, I counted events by month from December 2017, when my click comparisons can begin, through April 2026, the last month I treat as complete. Of these 101 months, 11 reach the wave threshold. Four fall in March and three in January, a seasonal pattern that led me to match comparisons by calendar month.
+To identify waves, I counted events by month from December 2017, when my click comparisons can begin, through April 2026, the last month I treat as complete. Of these 101 months, 11 reach the wave threshold. Four fall in March and three in January, a seasonal pattern that led me to match comparisons by calendar month. However, I notice that two of these wave months are back to back. As my project design compares the month before to the wave month, I decide to drop the former back to back wave month. This leaves us at 10 wave months total. 
 
 ```{r}
 #| label: define-waves
@@ -103,7 +110,7 @@ stopifnot(
 )
 ```
 
-A few months tower over the rest, washing out an uncapped heat map. Half of all months in the dataset have 122 events or fewer, while the largest has 3,636. I therefore cap the colour scale at 350, near the 90th percentile. The cap changes only the colour, not the counts.
+A few months tower over the rest, washing out an uncapped heat map. Half of all months in the dataset have 122 events or fewer, while the largest has 3,636. I therefore cap the colour scale at 350, near the 90th percentile. The cap changes only the colour, not the counts, but makes our visualization easier to understand as it is now more clear where the large "wave months" lie. 
 
 ```{r}
 #| label: fig-protests
@@ -227,7 +234,7 @@ A first look shows the most travelled paths under each title. Because overall cl
 
 ```{r}
 #| label: fig-destinations
-#| fig-cap: "top destinations under each article title. totals cover 14 study months for Global warming and 26 for Climate change, so panels are not directly comparable."
+#| fig-cap: "Top destinations under each article title. Totals cover 14 study months for Global warming and 26 for Climate change, so panels are not directly comparable."
 #| fig-width: 9
 #| fig-height: 5
 top10 <- link_clicks |>
@@ -326,7 +333,7 @@ print(wave_page_changes, n = Inf, width = Inf)
 ```
 
 
-Both medians were nine of ten, a difference of zero and short of my two-page threshold. Across the ten matched sets, the wave pair changed more in four, less in three and equally in three. No set differed by more than one page. By my rule, there is no evidence that protest waves accompanied a shift in the most-travelled paths.
+In both wave and non-wave comparisons, the median pair shared nine of its top ten destinations. The difference between groups was zero, short of my two-page threshold. Across the ten matched sets, the wave pair changed more in four, less in three and equally in three. No set differed by more than one page. By my rule, there is no evidence that protest waves accompanied a shift in the destination pages.
 
 ```{r}
 #| label: prep-turnover
@@ -449,7 +456,7 @@ ggplot(turnover_wide, aes(x = diff, y = pair_label, fill = outcome)) +
 
 Even when thousands of people took to the streets, Wikipedia’s readers largely kept walking the same well-worn reference paths, suggesting that public curiosity has a lot of built-in momentum. Sometimes the rebellion is in the public square, and sometimes the digital commons simply holds the reference shelf steady until everyone gets home.
 
-Perhaps we cannot crystallize the collective consciousness in a digital archive, neat and ready for positivist analysis toward the domination demanded of human comprehension. I do not see data science as the manufacturing of a digital net that can "capture" the truth and turn it into something we can hold, nor do I see this project as simply null data toward a platonic ideal of wikipedia analysis. Piecing together the collective conciousness is a hubristic undertaking toward understanding the human condition that I oft contend with as I pursue socioloigcal research. Data is often wielded as the choice weapon of great men who believe they can overcome this condition if they remove themselves enough from reality; what this class has taught me is that to make choices with data empowers against this paradigm. We can use data to further complicate humanity, and that itself is a step against metaphysical rebellion. We cannot arrange numbers in a way that will save us from the hard work of interpretation. To know this is to live. To understand the power of data is to step toward living well. 
+Perhaps we cannot crystallize the collective consciousness in a digital archive, neat and ready for positivist analysis toward the domination demanded of human comprehension. I do not see data science as the manufacturing of a digital net that can "capture" the truth and turn it into something we can hold, nor do I see this project as simply null data toward a platonic ideal of wikipedia analysis. Piecing together the collective conciousness is a hubristic undertaking toward understanding the human condition that I oft contend with as I pursue sociological research. Data is often wielded as the choice weapon of great men who believe they can overcome this condition if they remove themselves enough from reality; what this class has taught me is that to make choices with data empowers against this paradigm. We can use data to further complicate humanity, and that itself is a step against metaphysical rebellion. We cannot arrange numbers in a way that will save us from the hard work of interpretation. To know this is to live. To understand the power of data is to step toward living well. 
 
 To Laura, thank you for empowering me through data science!
 

@@ -67,46 +67,6 @@ Source: [Wikimedia Clickstream monthly dumps](https://dumps.wikimedia.org/other/
 
 The original monthly Clickstream downloads are not stored in the repository because of their size. Instead, the repository retains the filtered monthly `.rds` files used in the analysis. If a required processed file is missing, the download script retrieves the corresponding monthly source file, filters it, and saves the result locally.
 
-## Data processing and analytical decisions
-
-The analysis is organized into four stages.
-
-### 1. Cleaning the protest records
-
-The three CCC datasets use different column names for their issue classifications. The analysis combines these into a single `topic` variable using the first available value across `issue_tags`, `issues`, and `issue_tags_summary`.
-
-Events are classified as climate or environmental protests when their issue tags contain either "climate" or "environment". This approach retains multi-issue demonstrations, recognizing that environmental politics frequently intersects with other forms of collective action.
-
-Events without an issue classification, approximately 2.4% of the combined records, are excluded. The analysis acknowledges that missing classifications are distributed unevenly across years.
-
-### 2. Identifying protest waves
-
-Monthly climate and environmental protest counts are calculated from December 2017 through April 2026.
-
-A protest-wave month is defined as a month at or above the 90th percentile of monthly protest counts. This produces 11 wave months across the 101-month study period.
-
-The threshold is an analytical choice rather than an established definition of a protest wave. It provides a consistent way to identify months of unusually high protest activity within the observed study period.
-
-### 3. Selecting comparison months
-
-The analysis compares changes in Wikipedia destinations from the month preceding a given month to that month itself.
-
-Wave months immediately following another wave month are excluded from the comparison design, since their preceding month would also be classified as a protest wave. This leaves 10 eligible wave-month comparisons.
-
-Each eligible wave comparison is matched with a non-wave comparison from the same calendar month, selecting the closest available year. Comparison months are not reused, and months immediately preceding wave months are excluded from the non-wave candidate pool.
-
-The resulting design contains 10 matched sets, comprising 20 month-to-month comparisons and 40 distinct months.
-
-### 4. Measuring changes in Wikipedia reading patterns
-
-For each comparison, the analysis identifies the ten most-clicked destination articles in the preceding and subsequent months.
-
-The primary measure is top-ten overlap: the number of destination articles appearing in both monthly top-ten lists. Scores range from zero to ten. A higher score indicates greater continuity in the most-visited destinations, while a lower score indicates more turnover.
-
-The analysis compares median overlap between wave and non-wave comparisons and examines the number of new destinations entering the top ten.
-
-Anomalous destination counts identified in December 2025 and January 2026 are also examined. Twenty-two destination pages are flagged using a comparison with neighbouring months. The analysis checks whether excluding these observations changes the median overlap results.
-
 ## Reproducing the analysis
 
 ### Requirements
@@ -130,18 +90,6 @@ The analysis uses the following R packages:
 The resulting PDF will be saved in the `final/` directory.
 
 The QMD contains the complete cleaning, analysis, validation checks, and visualization code. The supporting download script executes the retrieval and filtering of Wikimedia Clickstream files.
-
-## Reproducibility and limitations
-
-Several decisions are important to interpreting and reproducing the analysis.
-
-1. The CCC records public demonstrations documented through available reporting. They do not represent every protest or every form of environmental political activity.
-
-2. The classification of climate and environmental demonstrations depends on the issue tags supplied by CCC. The inclusion of multi-issue events and exclusion of untagged events are documented analytical decisions that may affect the resulting monthly counts.
-
-3. Wikimedia Clickstream records page transitions rather than individual readers. It cannot establish whether readers participated in protests, what motivated their searches, or whether protest activity directly influenced their reading behaviour.
-
-These limitations are discussed further in the final data story.
 
 ## References
 
