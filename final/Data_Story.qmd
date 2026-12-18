@@ -2,7 +2,7 @@
 title: "Collective Consciousness in the Streets and in the Commons"
 subtitle: "Environmental Protest Waves and the most travelled wikipedia destination paths, 2017-2026"
 author: "Brie Beaudry"
-date: "17-12-2026"
+date: today
 format:
   pdf:
     documentclass: article
@@ -15,9 +15,21 @@ format:
       text: |
         \usepackage{xcolor}
         \usepackage{titlesec}
-        \usepackage{titling}
+        \usepackage{tcolorbox}
         \usepackage{fvextra}
         \definecolor{rose}{HTML}{C2185B}
+        \makeatletter
+        \renewcommand{\maketitle}{%
+          \begin{tcolorbox}[colback=rose, colframe=rose, coltext=white, arc=0pt, boxrule=0pt, left=14pt, right=14pt, top=18pt, bottom=14pt]
+          {\small\itshape Sometimes the rebellion is in the public square, and sometimes the digital commons simply holds the reference shelf steady.\par}
+          \vspace{1.5em}
+          {\raggedright\huge\bfseries\@title\par}
+          \vspace{1em}
+          {\large\@author\par}
+          {\small\@date\par}
+          \end{tcolorbox}
+          \vspace{1em}}
+        \makeatother
         \titleformat{\section}{\Large\bfseries\color{rose}}{}{0em}{}
         \titleformat{\subsection}{\large\bfseries\color{rose}}{}{0em}{}
         \DefineVerbatimEnvironment{Highlighting}{Verbatim}{
