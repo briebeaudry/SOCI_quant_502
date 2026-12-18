@@ -1,6 +1,6 @@
 ---
 title: "Collective Consciousness in the Streets and in the Commons"
-subtitle: "Environmental Protest Waves and the most travelled wikipedia destination paths, 2017-2026"
+subtitle: "Environmental protest waves and the most travelled wikipedia destination paths, 2017-2026"
 author: "Brie Beaudry"
 date: today
 format:
@@ -21,7 +21,7 @@ format:
         \makeatletter
         \renewcommand{\maketitle}{%
           \begin{tcolorbox}[colback=rose, colframe=rose, coltext=white, arc=0pt, boxrule=0pt, left=14pt, right=14pt, top=18pt, bottom=14pt]
-          {\small\itshape Sometimes the rebellion is in the public square, and sometimes the digital commons simply holds the reference shelf steady.\par}
+          {\small\itshape What happens to what we read when thousands of us take to the streets?\par}
           \vspace{1.5em}
           {\raggedright\huge\bfseries\@title\par}
           \vspace{1em}
@@ -358,8 +358,9 @@ wave_page_changes <- pairs |>
     dropped_from_top10 = map_chr(dropped, \(x) if (length(x) == 0) "(No change)" else paste(x, collapse = ", "))
   )
 
-# Print the full table without truncating column text
-print(wave_page_changes, n = Inf, width = Inf)
+knitr::kable(wave_page_changes,
+             col.names = c("Wave month", "Entered top 10", "Dropped from top 10"),
+             booktabs = TRUE)
 ```
 
 
