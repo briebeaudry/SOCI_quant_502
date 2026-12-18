@@ -1,5 +1,8 @@
 ---
 title: "Collective Consciousness in the Streets and in the Commons"
+subtitle: "Environmental Protest Waves and the most travelled wikipedia destination paths, 2017-2026"
+author: "Brie Beaudry"
+date: "17-12-2026"
 format:
   pdf:
     documentclass: article
@@ -12,6 +15,7 @@ format:
       text: |
         \usepackage{xcolor}
         \usepackage{titlesec}
+        \usepackage{titling}
         \usepackage{fvextra}
         \definecolor{rose}{HTML}{C2185B}
         \titleformat{\section}{\Large\bfseries\color{rose}}{}{0em}{}
