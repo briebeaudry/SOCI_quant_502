@@ -1,6 +1,23 @@
 ---
 title: "Collective Consciousness in the Streets and in the Commons"
-format: pdf
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=1in
+    fontsize: 11pt
+    colorlinks: true
+    linkcolor: rose
+    urlcolor: rose
+    include-in-header:
+      text: |
+        \usepackage{xcolor}
+        \usepackage{titlesec}
+        \usepackage{fvextra}
+        \definecolor{rose}{HTML}{C2185B}
+        \titleformat{\section}{\Large\bfseries\color{rose}}{}{0em}{}
+        \titleformat{\subsection}{\large\bfseries\color{rose}}{}{0em}{}
+        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{
+          breaklines, commandchars=\\\{\}, fontsize=\small}
 execute-dir: file
 bibliography: [packages.bib, data.bib]
 nocite: '@*'
@@ -47,6 +64,7 @@ CCC records arrive across three time periods, so the first step was reading all 
 
 ```{r}
 #| echo: false 
+#| include: false
 library(tidyverse)
 library(lubridate)
 ```
@@ -54,12 +72,6 @@ library(lubridate)
 After downlaoding the CCC data, I use the "issues" column to filter for events that include the tags "environment" or "climate." An exploratory analysis of this filtered data revealed the presence of large, multi-issue protest, tagged with environment/climate but not limited to those two issues explicitly. I grappled with whether to more comprehensively filter my data, but decided that that multi-facted nature of megaprotests is reflective of seeing climate change/environmental harms as a symptom of broader institutional issues. Climate change is not separate from the social issues that cause unevenly distributed environmental harms, a nuance that I wish to include in my data story through my wide net of protest.
 
 Further exploratory analysis revealed that untagged events (2.4% of all records) appear in every year, more often in 2017 and 2018, but with a relatively even distribution across my data frame. I decide to drop untagged events because of this even distribution and because of the relatively small number of untagged protests. 
-
-```{r}
-#| label: setup
-#| include: false
-library(tidyverse)
-```
 
 ```{r}
 #| label: clean-protests
@@ -110,7 +122,7 @@ stopifnot(
 )
 ```
 
-A few months tower over the rest, washing out an uncapped heat map. Half of all months in the dataset have 122 events or fewer, while the largest has 3,636. I therefore cap the colour scale at 350, near the 90th percentile. The cap changes only the colour, not the counts, but makes our visualization easier to understand as it is now more clear where the large "wave months" lie. 
+Initial data visualization revealed a heat map that lacked contrast, as large megaprotest months caused the colour scale to wash out smaller changes in protest numbers. Half of all months in the dataset have 122 events or fewer, while the largest has 3,636. I therefore cap the colour scale at 350, near the 90th percentile. The cap changes only the colour, not the counts, but makes our visualization easier to understand as it is now more clear where the large "wave months" lie. 
 
 ```{r}
 #| label: fig-protests
@@ -182,7 +194,9 @@ pairs <- bind_rows(
   select(pair_no, group, before_month, after_month)
 ```
 
-I first tested my approach on September 2019, filtering for clicks that began at `Climate_change`. One path stood out: 13,085 clicks led to `Global_warming`. What was this phenomenon commonly called then? A look at Wikipedia's history revealed that the main "Global warming" article was renamed "Climate change" in August 2020. The name of my starting point had changed along with the archive. I therefore follow `Global_warming` before the rename and `Climate_change` after it. No pair straddles the change, although three matched sets compare across it.
+I first tested my approach on September 2019, filtering for clicks that began at `Climate_change`. One path stood out: 13,085 clicks led to `Global_warming`. 
+
+What was the phenomenon of anthropogenic long-term climate changes commonly called across time? A look at Wikipedia's history revealed that the main "Global warming" article was renamed "Climate change" in August 2020. The name of my starting point had changed along with the archive. I therefore follow `Global_warming` before the 2020 rename and `Climate_change` after it.
 
 Each Clickstream file is large, so my script downloads one month, keeps the relevant source page, saves the result and deletes the raw file. I analyse only `link` clicks, meaning movements through links between articles.
 
